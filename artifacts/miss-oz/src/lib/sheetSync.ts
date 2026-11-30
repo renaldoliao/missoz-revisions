@@ -92,6 +92,16 @@ export function syncCategory<T extends Named>(
     });
 }
 
+/** Put photos in the same order as their dishes (the owner's order from the dashboard).
+ * Photos with no matching dish keep their place after the matched ones. */
+export function orderPhotos<P extends { caption: string }>(photos: P[], items: Named[]): P[] {
+  const rank = (p: P) => {
+    const i = items.findIndex((item) => norm(item.name) === norm(p.caption));
+    return i === -1 ? Number.MAX_SAFE_INTEGER : i;
+  };
+  return photos.map((p, i) => ({ p, i })).sort((a, b) => rank(a.p) - rank(b.p) || a.i - b.i).map(({ p }) => p);
+}
+
 export type SubmissionType = 'cake' | 'wholesale' | 'event' | 'contact' | 'vote';
 
 /** Save a form submission to the Sheet. Resolves true once the request has completed

@@ -21,9 +21,10 @@ const SUNDAES_WITHOUT_PHOTOS = SUNDAES.filter(
 export default function SundaesPanel() {
   const sheetMenu = useSheetMenu();
   const sundaes = syncCategory(SUNDAES, sheetMenu, 'Sundaes', (row) => ({ name: String(row.name), note: String(row.description ?? '') }));
-  const photoRows = SUNDAE_ROWS.flatMap(({ photo, item }) => {
-    const live = sundaes.find((sundae) => sundae.name === item.name);
-    return live ? [{ photo, item: live }] : [];
+  // follow the owner's order from the dashboard
+  const photoRows = sundaes.flatMap((live) => {
+    const row = SUNDAE_ROWS.find(({ item }) => item.name === live.name);
+    return row ? [{ photo: row.photo, item: live }] : [];
   });
   const withoutPhotos = sheetMenu
     ? sundaes.filter((sundae) => !photoRows.some((row) => row.item.name === sundae.name))
