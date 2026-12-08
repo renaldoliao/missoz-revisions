@@ -2,6 +2,7 @@ import MenuProductList from './MenuProductList';
 import { DRINKS } from './menuCatalog';
 import { syncCategory, useSheetMenu } from '../lib/sheetSync';
 import { cropFor, cropStyle } from '../lib/crop';
+import { assetUrl, sized } from '../lib/photoUrl';
 
 const MILKSHAKE_PHOTOS = [
   {
@@ -45,14 +46,18 @@ export default function DrinksPanel() {
               </>
             )}
             <div className="menu-drink-photos mx-auto mt-[24px] flex w-full max-w-[702px] flex-wrap justify-center gap-6">
-              {MILKSHAKE_PHOTOS.map((photo) => (
+              {MILKSHAKE_PHOTOS.map((p) => {
+                // a photo uploaded in the dashboard replaces the built-in one
+                const upload = drinks.find((d) => d.name === (p.caption === 'Peanut Butter Fudge' ? 'Milkshakes' : p.caption))?.upload;
+                return upload ? { ...p, src: upload } : p;
+              }).map((photo) => (
                 <figure
                   key={photo.caption}
                   className="relative w-[210px] flex-[0_0_210px] overflow-hidden rounded-[12px] border border-[rgba(115,32,62,0.16)] bg-white/75 shadow-[0_12px_28px_rgba(28,13,12,0.17)] max-[639px]:w-[44%] max-[639px]:flex-[0_0_44%]"
                   style={{ position: 'relative' }}
                 >
                   <img
-                    src={`${import.meta.env.BASE_URL}${photo.src}`}
+                    src={assetUrl(sized(photo.src, 700))}
                     alt={photo.alt}
                     width={1000}
                     height={1250}

@@ -14,6 +14,8 @@ export type MenuItem = {
   crop?: string;
   /** highlight picked in the dashboard: fav | staff | best | classic | none */
   badgeKey?: string;
+  /** photo uploaded in the dashboard (replaces the built-in photo) */
+  upload?: string;
 };
 
 /** Highlights Millie picks for a handful of dishes.

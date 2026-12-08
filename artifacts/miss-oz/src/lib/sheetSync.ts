@@ -9,9 +9,12 @@ export const SHEET_URL =
 /** Category names exactly as the dashboard writes them. */
 export type SheetCategory = 'Ice cream flavors' | 'Sundaes' | 'Croffles' | 'Cookies & desserts' | 'Drinks';
 
-export type SheetMenuRow = { category: string; name: string; description: string; price: string; crop?: string; badge?: string };
+export type SheetMenuRow = { category: string; name: string; description: string; price: string; photo?: string; crop?: string; badge?: string };
 
-export type SiteData = { menu: SheetMenuRow[] | null; text: Record<string, string> };
+/** A homepage slideshow photo chosen in the dashboard. */
+export type HeroPhoto = { url: string; alt: string };
+
+export type SiteData = { menu: SheetMenuRow[] | null; text: Record<string, string>; heroPhotos: HeroPhoto[] };
 
 /** One fresh read of the Sheet per page load: the live menu and all website text.
  * Never cached, so what the owner saved is what the next visitor sees. */
@@ -26,7 +29,10 @@ function readSite(url: string, ms: number): Promise<SiteData | null> {
       if (!data || !data.ok) return null;
       const menu = Array.isArray(data.menu) && data.menu.length ? (data.menu as SheetMenuRow[]) : null;
       const text = data.text && typeof data.text === 'object' ? (data.text as Record<string, string>) : {};
-      return { menu, text };
+      const heroPhotos = Array.isArray(data.heroPhotos)
+        ? (data.heroPhotos as HeroPhoto[]).filter((p) => p && typeof p.url === 'string' && p.url.trim())
+        : [];
+      return { menu, text, heroPhotos };
     })
     .catch(() => null)
     .finally(() => window.clearTimeout(timer));
@@ -67,7 +73,7 @@ export function useSheetMenu(): SheetMenuRow[] | null {
 
 const norm = (s: string) => s.replace(/[’']/g, '').trim().toLowerCase();
 
-type Named = { name: string; note?: string; price?: string; seasonalLabel?: string; crop?: string; badgeKey?: string };
+type Named = { name: string; note?: string; price?: string; seasonalLabel?: string; crop?: string; badgeKey?: string; upload?: string };
 
 /** Apply the Sheet to one category: only dishes the owner has on the menu, in her order,
  * with her descriptions and prices. Dishes she added in the dashboard appear as new items. */
@@ -86,9 +92,10 @@ export function syncCategory<T extends Named>(
       const price = String(row.price ?? '').trim() || undefined;
       const crop = String(row.crop ?? '').trim() || undefined;
       const badgeKey = String(row.badge ?? '').trim() || undefined;
-      if (!match) return { ...makeNew(row), crop, badgeKey };
-      if (match.seasonalLabel && (!description || description === match.seasonalLabel)) return { ...match, price, crop, badgeKey };
-      return { ...match, note: description || match.note, price, crop, badgeKey };
+      const upload = String(row.photo ?? '').trim() || undefined;   // photo uploaded in the dashboard, if any
+      if (!match) return { ...makeNew(row), crop, badgeKey, upload };
+      if (match.seasonalLabel && (!description || description === match.seasonalLabel)) return { ...match, price, crop, badgeKey, upload };
+      return { ...match, note: description || match.note, price, crop, badgeKey, upload };
     });
 }
 
@@ -100,6 +107,20 @@ export function orderPhotos<P extends { caption: string }>(photos: P[], items: N
     return i === -1 ? Number.MAX_SAFE_INTEGER : i;
   };
   return photos.map((p, i) => ({ p, i })).sort((a, b) => rank(a.p) - rank(b.p) || a.i - b.i).map(({ p }) => p);
+}
+
+/** Swap in photos the owner uploaded: a dish with an upload shows it instead of its built-in photo,
+ * and a dish with an upload but no built-in photo gets one added (in the dish order). */
+export function withUploads<P extends { src: string; alt: string; caption: string }>(photos: P[], items: Named[]): P[] {
+  const uploadFor = (caption: string) => items.find((item) => norm(item.name) === norm(caption))?.upload;
+  const swapped = photos.map((p) => {
+    const up = uploadFor(p.caption);
+    return up ? { ...p, src: up, alt: `${p.caption}, photo from Miss Oz` } : p;
+  });
+  const extra = items
+    .filter((item) => item.upload && !photos.some((p) => norm(p.caption) === norm(item.name)))
+    .map((item) => ({ src: item.upload as string, alt: `${item.name}, photo from Miss Oz`, caption: item.name }) as unknown as P);
+  return orderPhotos([...swapped, ...extra], items);
 }
 
 export type SubmissionType = 'cake' | 'wholesale' | 'event' | 'contact' | 'vote';

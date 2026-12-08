@@ -3,6 +3,7 @@ import { resolveBadge, FLAVORS, SCALLOP_PATH, UBEREATS_URL } from './menuCatalog
 import { MenuDivider } from './MenuPanelShared';
 import { syncCategory, useSheetMenu } from '../lib/sheetSync';
 import { cropStyle } from '../lib/crop';
+import { assetUrl, sized } from '../lib/photoUrl';
 import { useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 
@@ -11,6 +12,8 @@ type FlavorCard = {
   note: string;
   photo?: FlavorPhoto;
   badgeKey?: string;
+  crop?: string;
+  upload?: string;
 };
 
 const EXTRA_FLAVOR_TASTE_NOTES: Record<string, string> = {
@@ -47,7 +50,10 @@ export default function FlavorPanel() {
     name: String(row.name),
     note: String(row.description ?? ''),
     photo: FLAVOR_PHOTOS.find((photo) => canonicalPhotoName(photo.name) === String(row.name)),
-  }));
+  })).map((card) =>
+    // a photo uploaded in the dashboard replaces the built-in one
+    card.upload ? { ...card, photo: { name: card.name, src: card.upload, alt: `A scoop of ${card.name} ice cream from Miss Oz` } } : card,
+  );
   // The flavour whose photo is open in the close-up, if any.
   const [zoomed, setZoomed] = useState<FlavorCard | null>(null);
   const photoAlt = (photo: FlavorPhoto) => photo.alt ?? (photo.name === 'Thai Iced Tea'
@@ -84,7 +90,7 @@ export default function FlavorPanel() {
                   onClick={() => setZoomed(flavor)}
                 >
                 <img
-                  src={`${import.meta.env.BASE_URL}${flavor.photo.src}`}
+                  src={assetUrl(sized(flavor.photo.src, 900))}
                   alt={photoAlt(flavor.photo)}
                   width={450}
                   height={600}
@@ -215,7 +221,7 @@ export default function FlavorPanel() {
             {zoomed?.photo && (
               <>
                 <img
-                  src={`${import.meta.env.BASE_URL}${zoomed.photo.src}`}
+                  src={assetUrl(sized(zoomed.photo.src, 1600))}
                   alt={photoAlt(zoomed.photo)}
                   decoding="async"
                 />

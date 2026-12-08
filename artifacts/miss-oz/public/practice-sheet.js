@@ -25,6 +25,7 @@
       menu: [], menuVersion: 1,
       text: [],
       voteSetup: { flavors: [], round: "1" },
+      heroPhotos: [],
       submissions: [
         { id: "p1", type: "cake", name: "Sample Customer", email: "sample@example.com", phone: "555-0100", date: a.date, time: a.time, detail: "8-inch cake, qty 1. Pickup Wednesday", note: "Top: Mint Chocolate Chip, bottom: Belgian Dark Chocolate. Text: Happy Birthday", status: "new" },
         { id: "p2", type: "wholesale", name: "Sample Cafe", email: "cafe@example.com", phone: "555-0101", date: b.date, time: b.time, detail: "Wholesale inquiry, about $300 a week", note: "Interested in 3 flavors for our coffee shop", status: "new" },
@@ -57,7 +58,7 @@
     var authed = !!db.password && token === db.password;
 
     // public reads and writes the website makes
-    if (action === "site") return { ok: true, menu: db.menu.filter(isOn).map(function (d) { return { category: d.category, name: d.name, description: d.description, price: d.price, crop: d.crop || "", badge: d.badge || "" }; }), text: siteText(db) };
+    if (action === "site") return { ok: true, menu: db.menu.filter(isOn).map(function (d) { return { category: d.category, name: d.name, description: d.description, price: d.price, photo: d.photo || "", crop: d.crop || "", badge: d.badge || "" }; }), text: siteText(db), heroPhotos: db.heroPhotos || [] };
     if (action === "voteResults") {
       var votes = {}; voteRows(db).forEach(function (s) { var f = s.note || ""; votes[f] = (votes[f] || 0) + 1; });
       return { ok: true, votes: votes, flavors: db.voteSetup.flavors, round: db.voteSetup.round };
@@ -80,7 +81,9 @@
     if (!authed) return { ok: false, error: "unauthorized" };
 
     // dashboard
-    if (action === "state") return { ok: true, menu: db.menu, menuVersion: db.menuVersion, text: db.text, submissions: db.submissions.filter(function (s) { return s.status !== "deleted"; }), voteSetup: db.voteSetup };
+    if (action === "uploadPhoto") { return { ok: true, id: "p" + Date.now(), url: "data:" + body.mime + ";base64," + body.data }; }
+    if (action === "saveHeroPhotos") { db.heroPhotos = (body.photos || []).slice(0, 8); save(); return { ok: true, heroPhotos: db.heroPhotos }; }
+    if (action === "state") return { ok: true, menu: db.menu, menuVersion: db.menuVersion, text: db.text, heroPhotos: db.heroPhotos || [], submissions: db.submissions.filter(function (s) { return s.status !== "deleted"; }), voteSetup: db.voteSetup };
     if (action === "seedMenu") { if (!db.menu.length) { db.menu = (body.menu || []).map(function (d) { return Object.assign({}, d, { on: isOn(d) ? "yes" : "no" }); }); db.menuVersion++; save(); } return { ok: true, menu: db.menu, menuVersion: db.menuVersion }; }
     if (action === "saveMenu") {
       if (body.baseVersion && body.baseVersion !== db.menuVersion) return { ok: false, error: "conflict" };

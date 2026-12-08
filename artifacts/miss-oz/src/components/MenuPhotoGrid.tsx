@@ -1,4 +1,5 @@
 import { cropStyle } from '../lib/crop';
+import { assetUrl, sized } from '../lib/photoUrl';
 export type MenuPhotoGridItem = {
   src: string;
   alt: string;
@@ -43,7 +44,7 @@ export default function MenuPhotoGrid({
             }`}
           >
             <img
-              src={`${import.meta.env.BASE_URL}${photo.src}`}
+              src={assetUrl(sized(photo.src, 900))}
               alt={photo.alt}
               width={960}
               height={aspectRatio === 'portrait' ? 1200 : 960}

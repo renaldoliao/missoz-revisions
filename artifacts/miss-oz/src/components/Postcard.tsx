@@ -8,16 +8,20 @@ import { Bunting } from './Decor';
 import OrderChooser from './OrderChooser';
 import { SITE_NAV_LINKS, SiteNavigationLink, sectionTarget } from './SiteNavigation';
 import { useIsMobile } from '../hooks/use-mobile';
+import { useSiteData, type HeroPhoto } from '../lib/sheetSync';
+import { isUploaded, sized } from '../lib/photoUrl';
 
 /* Full-width homepage slideshow — real storefront photos */
-const SLIDES: {
+type Slide = {
   src: string;
   alt: string;
   pos?: string;
   mobilePos: string;
   mobileScale?: number;
   mobileY?: string;
-}[] = [
+};
+
+const SLIDES: Slide[] = [
   {
     src: '/images/slide-cones.webp',
     alt: 'Two waffle cones with scoops of marionberry ice cream held up inside the shop',
@@ -49,7 +53,19 @@ const SLIDES: {
 ];
 
 const mobileSlideImage = (src: string, width: 640 | 960) =>
-  src.replace('/images/', '/images/mobile/').replace(/\.webp$/, `-${width}.webp`);
+  isUploaded(src) ? sized(src, width) : src.replace('/images/', '/images/mobile/').replace(/\.webp$/, `-${width}.webp`);
+
+/** The homepage photos picked in the dashboard, in her order. Built-in photos keep their tuned framing;
+ * uploaded ones are centred. With nothing picked, the built-in slideshow shows. */
+function slidesFrom(photos: HeroPhoto[] | undefined): Slide[] {
+  if (!photos || !photos.length) return SLIDES;
+  return photos.map((p) => {
+    const src = p.url.trim();
+    const builtIn = SLIDES.find((s) => s.src === src);
+    if (builtIn) return { ...builtIn, alt: p.alt?.trim() || builtIn.alt };
+    return { src, alt: p.alt?.trim() || 'Miss Oz Ice Cream & Dessert in Portland', pos: 'center', mobilePos: 'center' };
+  });
+}
 
 // Desktop header split: two links left of the logo, three to the right.
 
@@ -59,6 +75,8 @@ const HERO_MASK =
 
 export default function Postcard({ showHero = true }: { showHero?: boolean }) {
   const [slide, setSlide] = useState(0);
+  const siteData = useSiteData();
+  const slides = slidesFrom(siteData?.heroPhotos);
   const [paused, setPaused] = useState(false);
   const [focusPaused, setFocusPaused] = useState(false);
   const [fingerDown, setFingerDown] = useState(false);
@@ -98,11 +116,16 @@ export default function Postcard({ showHero = true }: { showHero?: boolean }) {
   useEffect(() => {
     if (!showHero || paused || focusPaused || fingerDown || reduceMotion) return;
     const t = setInterval(
-      () => setSlide((s) => (s + 1) % SLIDES.length),
+      () => setSlide((s) => (s + 1) % slides.length),
       isMobile ? 6000 : 11000,
     );
     return () => clearInterval(t);
-  }, [paused, focusPaused, fingerDown, reduceMotion, slide, showHero, isMobile]);
+  }, [paused, focusPaused, fingerDown, reduceMotion, slide, showHero, isMobile, slides.length]);
+
+  // a different set of homepage photos arrived from the Sheet: start from the first one
+  useEffect(() => {
+    setSlide((s) => (s < slides.length ? s : 0));
+  }, [slides.length]);
 
   useEffect(() => {
     const release = () => setFingerDown(false);
@@ -187,16 +210,16 @@ export default function Postcard({ showHero = true }: { showHero?: boolean }) {
     setMenuOpen((open) => !open);
   };
 
-  const current = SLIDES[slide] ?? SLIDES[0];
+  const current = slides[slide] ?? slides[0];
   const compactHeader = isHeaderScrolled || !showHero;
   const currentPath = location.split('#')[0] || '/';
   const activeNavTarget = currentPath;
-  const renderSlideDots = () => SLIDES.map((s, i) => (
+  const renderSlideDots = () => slides.map((s, i) => (
     <button
       key={s.src}
       type="button"
       aria-current={i === slide}
-      aria-label={`Show slide ${i + 1} of ${SLIDES.length}`}
+      aria-label={`Show slide ${i + 1} of ${slides.length}`}
       onClick={() => setSlide(i)}
       className="hero-slide-dot inline-flex items-center justify-center w-[9px] h-[9px] rounded-full"
     >
@@ -419,7 +442,7 @@ export default function Postcard({ showHero = true }: { showHero?: boolean }) {
             onDragEnd={(_, info) => {
               setFingerDown(false);
               if (Math.abs(info.offset.x) < 50) return;
-              setSlide((current) => (current + (info.offset.x < 0 ? 1 : -1) + SLIDES.length) % SLIDES.length);
+              setSlide((current) => (current + (info.offset.x < 0 ? 1 : -1) + slides.length) % slides.length);
             }}
           >
 
@@ -444,7 +467,7 @@ export default function Postcard({ showHero = true }: { showHero?: boolean }) {
                   sizes="100vw"
                 />
                 <img
-                  src={current.src}
+                  src={isUploaded(current.src) ? sized(current.src, 2000) : current.src}
                   alt={current.alt}
                   fetchPriority={slide === 0 ? 'high' : 'auto'}
                   loading="eager"

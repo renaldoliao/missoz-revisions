@@ -11,6 +11,8 @@ var SETUP_CODE = 'Practice-1234';
 var MENU_COLS = ['id', 'category', 'name', 'description', 'price', 'on', 'photo', 'crop', 'badge'];
 var TEXT_COLS = ['key', 'section', 'label', 'text'];
 var SUB_COLS = ['id', 'type', 'name', 'email', 'phone', 'date', 'time', 'detail', 'note', 'status', 'source'];
+var HERO_COLS = ['url', 'alt'];
+var PHOTO_FOLDER = 'Miss Oz TEST photos';
 var TZ = 'America/Los_Angeles';
 
 function doGet(e) { return out(handle_('GET', e.parameter || {}, {})); }
@@ -26,7 +28,7 @@ function handle_(method, q, b) {
   var token = method === 'GET' ? q.token : b.token;
   try {
     // public: what the website reads and sends
-    if (action === 'site') return { ok: true, menu: readRows_('Menu', MENU_COLS).filter(isOn_), text: siteText_() };
+    if (action === 'site') return { ok: true, menu: readRows_('Menu', MENU_COLS).filter(isOn_), text: siteText_(), heroPhotos: heroPhotos_() };
     if (action === 'voteResults') return voteResults_();
     if (action === 'guestbook') {
       // shown on the website: not hidden, not deleted; pinned notes first, then newest first
@@ -57,8 +59,9 @@ function handle_(method, q, b) {
     // dashboard (signed in)
     if (action === 'state') {
       return { ok: true, menu: readRows_('Menu', MENU_COLS), menuVersion: menuVersion_(), text: readRows_('Website Text', TEXT_COLS),
-        submissions: readRows_('Submissions', SUB_COLS).filter(function (s) { return s.status !== 'deleted'; }), voteSetup: voteSetup_() };
+        submissions: readRows_('Submissions', SUB_COLS).filter(function (s) { return s.status !== 'deleted'; }), voteSetup: voteSetup_(), heroPhotos: heroPhotos_() };
     }
+    if (action === 'uploadPhoto') return uploadPhoto_(b);
     return withLock_(function () {
       if (action === 'seedMenu') {
         if (!readRows_('Menu', MENU_COLS).length) { writeRows_('Menu', MENU_COLS, (b.menu || []).map(normMenu_)); bump_(); }
@@ -104,6 +107,14 @@ function handle_(method, q, b) {
         return { ok: true, flavors: voteSetup_().flavors, round: round };
       }
       if (action === 'resetVotes') { clearVotes_(); return { ok: true }; }
+      if (action === 'saveHeroPhotos') {
+        var list = (b.photos || []).slice(0, 8).map(function (p) { return { url: String(p.url || '').slice(0, 500), alt: String(p.alt || '').slice(0, 300) }; })
+          .filter(function (p) { return /^(https:\/\/|\/images\/)/.test(p.url); });
+        if (!list.length) return { ok: false, error: 'empty' };
+        if (!sheet_('Homepage Photos')) authorizePhotos();
+        writeRows_('Homepage Photos', HERO_COLS, list);
+        return { ok: true, heroPhotos: heroPhotos_() };
+      }
       return { ok: false, error: 'unknown' };
     });
   } catch (err) {
@@ -129,7 +140,7 @@ function writeRows_(name, cols, rows) {
 }
 function normMenu_(d) {
   var on = d.on === true || String(d.on).toLowerCase() === 'yes';
-  return { id: d.id, category: d.category, name: d.name, description: d.description, price: d.price, on: on ? 'yes' : 'no', photo: d.photo || '', crop: d.crop || '', badge: d.badge || '' };
+  return { id: d.id, category: d.category, name: d.name, description: d.description, price: d.price, on: on ? 'yes' : 'no', photo: /^https:\/\//.test(String(d.photo || '')) ? String(d.photo).slice(0, 500) : '', crop: d.crop || '', badge: d.badge || '' };
 }
 function isOn_(d) { return String(d.on).toLowerCase() === 'yes'; }
 function siteText_() {
@@ -180,6 +191,45 @@ function locked_() { return Number(CacheService.getScriptCache().get('MISSES') |
 function miss_() {
   var c = CacheService.getScriptCache(), n = Number(c.get('MISSES') || 0) + 1;
   c.put('MISSES', String(n), 900);
+}
+
+// ---------- photos ----------
+// Uploaded photos live in a Drive folder owned by this Sheet's owner, shared as "anyone with the link can view",
+// so the website can show them. The dashboard shrinks each photo before sending it.
+function heroPhotos_() {
+  var sh = sheet_('Homepage Photos');
+  if (!sh) return [];
+  return readRows_('Homepage Photos', HERO_COLS).filter(function (p) { return p.url; });
+}
+function photoFolder_() {
+  var props = PropertiesService.getScriptProperties(), id = props.getProperty('PHOTO_FOLDER_ID');
+  if (id) { try { return DriveApp.getFolderById(id); } catch (e) {} }
+  var folder = DriveApp.createFolder(PHOTO_FOLDER);
+  props.setProperty('PHOTO_FOLDER_ID', folder.getId());
+  return folder;
+}
+function uploadPhoto_(b) {
+  var mime = String(b.mime || '');
+  if (['image/jpeg', 'image/png', 'image/webp'].indexOf(mime) === -1) return { ok: false, error: 'type' };
+  var data = String(b.data || '');
+  if (!data || data.length > 8 * 1024 * 1024) return { ok: false, error: 'size' };
+  var name = String(b.name || 'photo').replace(/[^\w .-]/g, '').slice(0, 60) || 'photo';
+  var blob = Utilities.newBlob(Utilities.base64Decode(data), mime, name);
+  var file = photoFolder_().createFile(blob);
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return { ok: true, id: file.getId(), url: 'https://lh3.googleusercontent.com/d/' + file.getId() };
+}
+
+/** Run this once by hand after pasting: it asks Google for permission to save photos in Drive and makes the folder. */
+function authorizePhotos() {
+  var folder = photoFolder_();
+  var ss = SpreadsheetApp.getActive();
+  if (!ss.getSheetByName('Homepage Photos')) {
+    var sh = ss.insertSheet('Homepage Photos');
+    sh.getRange(1, 1, 1, 2).setValues([['url', 'alt']]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
+  Logger.log('Photos folder ready: ' + folder.getUrl());
 }
 
 /** Run this by hand to clear the test password and start the sign-in over. */

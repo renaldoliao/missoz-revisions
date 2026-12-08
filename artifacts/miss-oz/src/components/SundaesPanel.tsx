@@ -3,6 +3,7 @@ import { SUNDAES, SUNDAE_PHOTOS, resolveBadge } from './menuCatalog';
 import { MenuDivider } from './MenuPanelShared';
 import { syncCategory, useSheetMenu } from '../lib/sheetSync';
 import { cropStyle } from '../lib/crop';
+import { assetUrl, sized } from '../lib/photoUrl';
 
 function normalizeName(name: string) {
   return name.replace(/[’']/g, '').toLowerCase();
@@ -22,8 +23,14 @@ export default function SundaesPanel() {
   const sheetMenu = useSheetMenu();
   const sundaes = syncCategory(SUNDAES, sheetMenu, 'Sundaes', (row) => ({ name: String(row.name), note: String(row.description ?? '') }));
   // follow the owner's order from the dashboard
+  // follow the owner's order; a photo uploaded in the dashboard replaces the built-in one,
+  // and a new sundae with an uploaded photo gets its own photo row
   const photoRows = sundaes.flatMap((live) => {
     const row = SUNDAE_ROWS.find(({ item }) => item.name === live.name);
+    if (live.upload) {
+      const photo = { src: live.upload, alt: `${live.name} from Miss Oz`, caption: live.name, objectPosition: 'center' };
+      return [{ photo, item: live }];
+    }
     return row ? [{ photo: row.photo, item: live }] : [];
   });
   const withoutPhotos = sheetMenu
@@ -49,7 +56,7 @@ export default function SundaesPanel() {
                 style={{ boxShadow: '0 12px 28px rgba(28,13,12,0.17)' }}
               >
                 <img
-                  src={`${import.meta.env.BASE_URL}${photo.src}`}
+                  src={assetUrl(sized(photo.src, 1000))}
                   alt={photo.alt}
                   width={960}
                   height={1200}
