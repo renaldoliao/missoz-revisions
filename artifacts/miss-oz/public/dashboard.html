@@ -367,6 +367,15 @@
   .hero-add small { font-weight: 500; color: var(--ink-soft); }
   .hero-add input, .pick-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
   .hero-add.busy { opacity: .6; pointer-events: none; }
+  .modal.place { max-width: 460px; }
+  .place-body { display: flex; flex-direction: column; gap: 10px; padding: 4px 0 8px; }
+  .place-pic { width: 100%; max-height: 200px; object-fit: cover; border-radius: 12px; background: var(--surface); }
+  .place-opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+  .place-opt span { display: flex; flex-direction: column; gap: 2px; }
+  .place-opt small { color: var(--ink-soft); font-weight: 500; }
+  .place-opt input { margin-top: 4px; accent-color: var(--wine); }
+  #plDish { font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+  #plDish:disabled { opacity: .5; }
   .hero-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 14px; }
   .hero-status { font-size: 13.5px; color: var(--ink-soft); }
   .photo-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 4px; }
@@ -479,8 +488,8 @@
       <p class="hint">Change any line, then publish. Your website shows the new wording to the next person who opens it. Leave a box empty to go back to the original wording.</p>
     </div>
     <div class="txt-card hero-card" id="heroCard">
-      <div class="txt-card-head"><h3>Homepage photos</h3></div>
-      <p class="hint">The big photos at the top of your homepage, shown in this order. Add a new one, move them around, or remove one, then publish.</p>
+      <div class="txt-card-head"><h3>Photos on your website</h3></div>
+      <p class="hint">Add a photo and choose where it goes: the big photos at the top of your homepage, or a dish on your menu. The homepage photos below show in this order. Move them around or remove one, then publish.</p>
       <div class="hero-grid" id="heroGrid"></div>
       <div class="hero-foot">
         <button class="btn btn-wine" id="heroPublish" hidden>Publish homepage photos</button>
@@ -505,6 +514,22 @@
 </div>
 
 <!-- edit / add dish modal -->
+<div class="modal-backdrop" id="placeModal" aria-hidden="true">
+  <div class="modal place" role="dialog" aria-modal="true" aria-labelledby="placeTitle">
+    <div class="modal-head"><h2 id="placeTitle">Where should this photo go?</h2><button class="modal-x" id="plClose" aria-label="Close">&times;</button></div>
+    <div class="place-body">
+      <img id="plPreview" alt="" class="place-pic">
+      <label class="place-opt"><input type="radio" name="plWhere" value="heroFirst" checked> <span><b>Top of the homepage, first</b><small>The first big photo people see when they open your website</small></span></label>
+      <label class="place-opt"><input type="radio" name="plWhere" value="heroLast"> <span><b>Top of the homepage, last</b><small>Added at the end of the homepage photos</small></span></label>
+      <label class="place-opt"><input type="radio" name="plWhere" value="dish"> <span><b>On a dish in the menu</b><small>Replaces that dish's photo</small></span></label>
+      <select id="plDish" aria-label="Which dish" disabled></select>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-wine" id="plOk">Put it there</button>
+      <button class="btn btn-soft" id="plCancel">Cancel</button>
+    </div>
+  </div>
+</div>
 <div class="modal-backdrop confirm-backdrop" id="askModal" aria-hidden="true">
   <div class="modal ask" role="alertdialog" aria-modal="true" aria-labelledby="askTitle" aria-describedby="askBody">
     <h2 id="askTitle"></h2>
@@ -1383,7 +1408,7 @@
         '</div>' +
         '<label class="hero-alt">What\'s in this photo? <span>(helps Google)</span><input type="text" maxlength="200" value="'+h(p.alt)+'" placeholder="e.g. Festive Fudge Sundae on the counter"></label>' +
       '</div>').join("") +
-      (n < 8 ? '<label class="hero-add" id="heroAdd"><input type="file" accept="image/*" id="heroFile" aria-label="Add a homepage photo"><span>+ Add a photo</span><small>Wide (landscape) photos look best</small></label>' : '');
+      (n < 8 ? '<label class="hero-add" id="heroAdd"><input type="file" accept="image/*" id="heroFile" aria-label="Add a photo to your website"><span>+ Add a photo</span><small>You choose where it goes next</small></label>' : '');
     heroButtons();
     if (focusLast){ const ins = $("heroGrid").querySelectorAll(".hero-alt input"); if (ins.length) ins[ins.length-1].focus(); }
   }
@@ -1405,13 +1430,48 @@
     if (e.target.id !== "heroFile") return;
     const file = e.target.files && e.target.files[0]; if (!file) return;
     heroBusy = true; $("heroAdd").classList.add("busy"); $("heroStatus").textContent = "Saving your photo…";
-    const url = await uploadPhoto(file, 2400, "homepage");
+    const url = await uploadPhoto(file, 2400, "photo");
     heroBusy = false;
     if (!url){ $("heroStatus").textContent = "The photo didn't upload. Please try again."; renderHero(); return; }
-    heroDraft.push({ url, alt: "" });
-    $("heroStatus").textContent = "Photo added at the end. Move it where you want it, describe it, then publish.";
+    const where = await askPlace(url);
+    if (!where){ $("heroStatus").textContent = "Photo not used. Add it again any time."; renderHero(); return; }
+    if (where.dish){
+      const d = where.dish;
+      d.custom = url; d.photo = url; d.crop = "50 50 1";
+      renderGrid(); updateRail(); persistMenu();
+      $("heroStatus").textContent = "Done. " + d.name + " now shows this photo on your menu.";
+      renderHero(); return;
+    }
+    if (where.first) heroDraft.unshift({ url, alt: "" }); else heroDraft.push({ url, alt: "" });
+    $("heroStatus").textContent = "Photo added " + (where.first ? "first" : "at the end") + ". Describe it, then press Publish homepage photos.";
     renderHero(true);
   });
+  // ----- "Where should this photo go?" -----
+  let placeBusy = false;
+  function askPlace(url){
+    const m = $("placeModal"), sel = $("plDish");
+    $("plPreview").src = thumb(url, 900);
+    sel.innerHTML = '<option value="">Pick a dish</option>' + CATS.map(c => {
+      const list = dishes.map((d, i) => [d, i]).filter(x => x[0].cat === c);
+      return list.length ? '<optgroup label="' + h(c) + '">' + list.map(x => '<option value="' + x[1] + '">' + h(x[0].name) + (x[0].on ? '' : ' (hidden)') + '</option>').join("") + '</optgroup>' : '';
+    }).join("");
+    m.querySelector('input[value="heroFirst"]').checked = true; sel.disabled = true;
+    placeBusy = true; m.classList.add("show"); m.setAttribute("aria-hidden", "false");
+    return new Promise(res => {
+      const done = v => { placeBusy = false; m.classList.remove("show"); m.setAttribute("aria-hidden", "true"); $("plOk").onclick = $("plCancel").onclick = $("plClose").onclick = m.onclick = null; m.onchange = null; res(v); };
+      m.onchange = e => { if (e.target.name === "plWhere") { sel.disabled = e.target.value !== "dish"; if (!sel.disabled) sel.focus(); } };
+      $("plOk").onclick = () => {
+        const v = (m.querySelector('input[name="plWhere"]:checked') || {}).value;
+        if (v === "dish"){
+          if (sel.value === "") { sel.focus(); return; }
+          return done({ dish: dishes[+sel.value] });
+        }
+        done({ first: v === "heroFirst" });
+      };
+      $("plCancel").onclick = $("plClose").onclick = () => done(null);
+      m.onclick = e => { if (e.target === m) done(null); };
+    });
+  }
   $("heroUndo").addEventListener("click", () => { heroDraft = copyList(heroSaved); $("heroStatus").textContent = ""; renderHero(); });
   $("heroPublish").addEventListener("click", async () => {
     const n = heroDraft.length;
@@ -1447,7 +1507,7 @@
   function refreshSoon(ms){ clearTimeout(soonTimer); soonTimer = setTimeout(() => refresh(false), ms); }
   function busyEditing(){
     const typing = document.activeElement && document.activeElement.closest && document.activeElement.closest("#txtGroups");
-    return reordering || heroBusy || heroDirty() || pending > 0 || !!saveTimer || publishing || !!typing || dishModal.classList.contains("show") || $("askModal").classList.contains("show") || editingVote || !!confirmKey;
+    return reordering || heroBusy || placeBusy || heroDirty() || pending > 0 || !!saveTimer || publishing || !!typing || dishModal.classList.contains("show") || $("askModal").classList.contains("show") || editingVote || !!confirmKey;
   }
   function setSynced(state){
     const el = $("syncedAt"); if (!el) return;
