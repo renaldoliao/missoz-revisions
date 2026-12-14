@@ -10,7 +10,7 @@
 import type { Req, Res } from "./_lib/mail";
 
 const SHEET_URL =
-  "https://c-sheet-not-connected-yet.invalid/exec";
+  "https://script.google.com/macros/s/AKfycbwZNB1YrfBNIi8A8K9zPnKPbup6p_orj_MqSZ4hD5WrfDhf9Dll3ih4bkqybIVQOArDsg/exec";
 
 export default async function handler(_req: Req, res: Res) {
   try {

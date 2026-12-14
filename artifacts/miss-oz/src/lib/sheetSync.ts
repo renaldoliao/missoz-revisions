@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
  * The owner dashboard edits the Menu tab; the site reads it here and drops every
  * form submission into the Submissions tab. */
 export const SHEET_URL =
-  'https://c-sheet-not-connected-yet.invalid/exec';
+  'https://script.google.com/macros/s/AKfycbwZNB1YrfBNIi8A8K9zPnKPbup6p_orj_MqSZ4hD5WrfDhf9Dll3ih4bkqybIVQOArDsg/exec';
 
 /** Category names exactly as the dashboard writes them. */
 export type SheetCategory = 'Ice cream flavors' | 'Sundaes' | 'Croffles' | 'Cookies & desserts' | 'Drinks';
