@@ -5,6 +5,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'wouter';
 import { Bunting } from './Decor';
+import Snowfall, { HollySprig } from './Snowfall';
+import { HOLIDAY } from '../lib/season';
 import OrderChooser from './OrderChooser';
 import { SITE_NAV_LINKS, SiteNavigationLink, sectionTarget } from './SiteNavigation';
 import { useIsMobile } from '../hooks/use-mobile';
@@ -479,6 +481,8 @@ export default function Postcard({ showHero = true }: { showHero?: boolean }) {
               </motion.picture>
             </AnimatePresence>
 
+            {HOLIDAY && <Snowfall />}
+
             {/* ── LAYER 2: soft darkening behind the text ── */}
             <div
               aria-hidden="true"
@@ -624,14 +628,14 @@ export default function Postcard({ showHero = true }: { showHero?: boolean }) {
             className="hero-ribbon-bar flex items-center justify-center gap-[clamp(10px,2vw,24px)] py-[10px]"
             style={{ background: 'var(--cocoa)' }}
           >
-            <span className="w-6 sm:w-10 h-px bg-[var(--gold-hi)] opacity-50" />
+            {HOLIDAY ? <HollySprig /> : <span className="w-6 sm:w-10 h-px bg-[var(--gold-hi)] opacity-50" />}
             <span
               className="hero-ribbon-copy mobile-minimum-12 text-center text-[var(--cream-hi)] tracking-[1.5px] sm:tracking-[5px] uppercase font-bold max-[639px]:whitespace-nowrap"
               style={{ fontFamily: 'var(--font-sans)', fontSize: 'clamp(8px,0.85vw,11px)' }}
             >
               <Txt k="hero.ribbon">{"Portland's Homegrown Ice Cream Cafe"}</Txt>
             </span>
-            <span className="w-6 sm:w-10 h-px bg-[var(--gold-hi)] opacity-50" />
+            {HOLIDAY ? <HollySprig flip /> : <span className="w-6 sm:w-10 h-px bg-[var(--gold-hi)] opacity-50" />}
           </div>
         </div>
       </div>
