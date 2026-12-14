@@ -10,6 +10,7 @@ import SundaesPanel from './SundaesPanel';
 import WholeCakesPanel from './WholeCakesPanel';
 import { MenuPanelHeading } from './MenuPanelShared';
 import { MENU_CATEGORIES, UBEREATS_URL } from './menuCatalog';
+import { SeasonSnowCap } from './SeasonDecor';
 
 const awningStyle = {
   background: 'repeating-linear-gradient(90deg, var(--cream-hi) 0 22px, var(--berry-deep) 22px 44px)',
@@ -30,6 +31,7 @@ const sidePanelHeightClass = 'md:h-[calc(100svh-134px)] md:min-h-[600px]';
 function Awning() {
   return (
     <div aria-hidden="true" className="relative z-10 -mb-[2px]">
+      <SeasonSnowCap />
       <div className="h-[14px] rounded-t-[10px]" style={awningStyle} />
       <div className="h-[9px]" style={scallopStyle as React.CSSProperties} />
     </div>

@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'wouter';
 import { Bunting } from './Decor';
-import { SeasonParticles, RibbonOrnament } from './SeasonDecor';
+import { SeasonParticles, SeasonOrnaments, RibbonOrnament } from './SeasonDecor';
 import { SEASON } from '../seasons';
 import OrderChooser from './OrderChooser';
 import { SITE_NAV_LINKS, SiteNavigationLink, sectionTarget } from './SiteNavigation';
@@ -482,6 +482,7 @@ export default function Postcard({ showHero = true }: { showHero?: boolean }) {
             </AnimatePresence>
 
             <SeasonParticles />
+            <SeasonOrnaments />
 
             {/* ── LAYER 2: soft darkening behind the text ── */}
             <div

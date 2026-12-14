@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Txt } from '../lib/siteText';
 import { Bunting } from './Decor';
+import { SeasonSnowCap } from './SeasonDecor';
 import PawMark from './PawMark';
 import { useMobileForm, MOBILE_FORM_SUCCESS, MOBILE_FORM_FAILURE } from '../hooks/useMobileForm';
 
@@ -37,6 +38,7 @@ export default function Footer() {
   return (
     <footer id="contact" className="miss-oz-footer bg-[var(--cocoa)] text-[var(--cream)] pt-[120px] pb-[64px] px-[var(--edge)] md:px-[6vw] max-[639px]:pt-[58px] max-[639px]:pb-[32px] relative mt-[80px] max-[767px]:mt-0">
       <div className="clip-scallop-top absolute top-[-1px] left-0 right-0 h-[46px]" aria-hidden="true" />
+      <SeasonSnowCap className="footer-cap" />
       <Bunting className="footer-bunting absolute top-[54px] left-0 right-0" />
 
       {/* Tagline + Oz riding shotgun, side by side so they never overlap */}

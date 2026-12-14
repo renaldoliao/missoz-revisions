@@ -3,6 +3,7 @@ import Footer from './Footer';
 import Loader from './Loader';
 import PawTrail from './PawTrail';
 import Postcard from './Postcard';
+import { SeasonPageSnow } from './SeasonDecor';
 
 import { useMobilePressFeedback } from '../hooks/useMobilePressFeedback';
 
@@ -59,6 +60,7 @@ export default function SiteLayout({ children, showHero }: { children: ReactNode
       <div className="grain-overlay" aria-hidden="true" />
       <GlobalMarqueeBorder />
       <PawTrail />
+      <SeasonPageSnow />
       <Postcard showHero={showHero} />
       {children}
       <Footer />
