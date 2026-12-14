@@ -1,3 +1,4 @@
+import { SeasonSnowCap } from './SeasonDecor';
 import { motion } from 'framer-motion';
 import { Txt } from '../lib/siteText';
 import InquireForm from './InquireForm';
@@ -67,6 +68,7 @@ const scallopStyle = {
 function WholesaleAwning() {
   return (
     <div aria-hidden="true" className="relative z-10 -mb-[2px]">
+      <SeasonSnowCap />
       <div className="h-[14px] rounded-t-[10px]" style={awningStyle} />
       <div className="h-[9px]" style={scallopStyle as React.CSSProperties} />
     </div>

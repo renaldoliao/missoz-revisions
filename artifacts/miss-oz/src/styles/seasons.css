@@ -26,7 +26,33 @@ html[data-season] .bulbstrip-v .bulbs-b { background-image: radial-gradient(circ
 .season-garland .gl-b { animation: garlandglow 2.4s ease-in-out infinite; animation-delay: 1.2s; }
 @keyframes garlandglow { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
 
+/* light snow over the whole page */
+.season-page-snow { position: fixed; inset: 0; z-index: 958; overflow: hidden; pointer-events: none; }
+.season-page-snow .flake {
+  position: absolute; top: -4%; border-radius: 50%;
+  background: radial-gradient(circle, #FFFFFF 0 45%, rgba(255,255,255,0.3) 62%, transparent 72%);
+  box-shadow: 0 0 0 0.5px rgba(150,170,190,0.25);
+  animation-name: seasonfall; animation-timing-function: linear; animation-iteration-count: infinite;
+}
+
+/* baubles hanging from the top of the homepage photo */
+.season-ornaments { position: absolute; left: 0; right: 0; top: 0; height: 0; z-index: 5; pointer-events: none; }
+.season-ornaments .orn { position: absolute; top: 0; display: flex; flex-direction: column; align-items: center; transform-origin: 50% 0; animation: ornswing 5s ease-in-out infinite; }
+.season-ornaments .orn-string { display: block; width: 1.5px; background: rgba(240,220,170,0.85); }
+.season-ornaments svg { display: block; margin-top: -2px; }
+@keyframes ornswing { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+@media (max-width: 767px) {
+  .season-ornaments .orn-2, .season-ornaments .orn-4, .season-ornaments .orn-6 { display: none; }
+  .season-ornaments .orn { transform: scale(0.8); }
+}
+
+/* snow piled on awnings and the footer edge */
+.season-snowcap { position: absolute; left: -3px; right: -3px; width: calc(100% + 6px); height: 12px; top: -8px; z-index: 12; pointer-events: none; }
+.season-snowcap.footer-cap { top: 30px; height: 18px; }
+
 @media (prefers-reduced-motion: reduce) {
+  .season-page-snow { display: none; }
+  .season-ornaments .orn { animation: none; }
   .season-particles { display: none; }
   .season-garland .gl-a, .season-garland .gl-b { animation: none; }
 }

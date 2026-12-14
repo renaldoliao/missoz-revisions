@@ -26,6 +26,12 @@ export type Theme = {
   garland?: { colors: string[] };
   /** an extra phrase added to the scrolling band under the photo */
   bandLine?: string;
+  /** light snow drifting down the whole page, not just the photo */
+  pageSnow?: boolean;
+  /** baubles hanging from the top of the homepage photo */
+  ornaments?: string[];
+  /** snow piled on the striped awnings and on top of the footer */
+  snowCaps?: boolean;
 };
 
 export const THEMES: Theme[] = [
@@ -39,5 +45,8 @@ export const THEMES: Theme[] = [
     ribbonOrnament: 'holly',
     garland: { colors: ['#E0485A', '#E3B44C', '#3E9A63', '#F2E1C2'] },
     bandLine: 'Merry & Bright',
+    pageSnow: true,
+    ornaments: ['#B3263A', '#E3B44C', '#2F6B4F', '#C93446', '#F2E1C2', '#B3263A', '#3E7F5E'],
+    snowCaps: true,
   },
 ];
