@@ -388,7 +388,13 @@
   .hero-status { font-size: 13.5px; font-weight: 600; color: var(--wine); margin: 0 0 10px; min-height: 1em; }
   .hero-status:empty { margin: 0; min-height: 0; }
   .hero-msg { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
-  .hero-undo { font-size: 13.5px; font-weight: 700; margin: 0 0 10px; }
+  .undo-toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 1200; display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 32px); background: #2b1a22; color: #fbf2df; border-radius: 999px; padding: 10px 10px 10px 20px; font-size: 14.5px; font-weight: 500; animation: undoIn .35s cubic-bezier(0.16, 1, 0.3, 1); }
+  .undo-toast[hidden] { display: none; }
+  .undo-toast span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #undoBtn[hidden] { display: none; }
+  #undoBtn { font: inherit; font-weight: 700; color: #2b1a22; background: #fbf2df; border: none; border-radius: 999px; padding: 8px 16px; cursor: pointer; flex-shrink: 0; }
+  .undo-x { font: inherit; font-size: 20px; line-height: 1; color: #fbf2df; background: none; border: none; cursor: pointer; padding: 4px 8px; opacity: .7; }
+  @keyframes undoIn { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
   .photo-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 4px; }
   .pick-btn { position: relative; overflow: hidden; display: inline-flex; align-items: center; padding: 9px 14px; font-size: 14px; }
   .pick-btn.busy { opacity: .6; pointer-events: none; }
@@ -502,7 +508,7 @@
     <div class="txt-card hero-card" id="heroCard">
       <h3>Top of your homepage</h3>
       <p class="hint">Shown in this order. Drag a photo to move it.</p>
-      <div class="hero-msg"><p class="hero-status" id="heroStatus" role="status"></p><button type="button" class="link hero-undo" id="heroUndoBtn" hidden>Undo</button></div>
+      <p class="hero-status" id="heroStatus" role="status"></p>
       <div class="hero-grid" id="heroGrid"></div>
     </div>
   </section>
@@ -546,6 +552,7 @@
     </div>
   </div>
 </div>
+<div class="undo-toast" id="undoToast" role="status" hidden><span id="undoMsg"></span><button type="button" id="undoBtn">Undo</button><button type="button" class="undo-x" id="undoX" aria-label="Dismiss">&times;</button></div>
 <div class="modal-backdrop confirm-backdrop" id="askModal" aria-hidden="true">
   <div class="modal ask" role="alertdialog" aria-modal="true" aria-labelledby="askTitle" aria-describedby="askBody">
     <h2 id="askTitle"></h2>
@@ -697,6 +704,20 @@
   function sitePhoto(cat, name){ const f = SITE_PHOTOS[cat + "|" + String(name).toLowerCase().replace(/[\u2019']/g,"").trim()]; return f ? SITE + f : ""; }
   SEED_DISHES.forEach((d,i) => { d.id = i+1; d.price = ""; d.photo = sitePhoto(d.cat, d.name); });   // display only, never saved
   let dishes = [];   // filled from the Google Sheet only
+  // ---------- one-tap Undo for the last change, anywhere in the dashboard ----------
+  let undoFn = null, undoTimer = null;
+  function offerUndoAll(msg, fn){
+    undoFn = fn; $("undoMsg").textContent = msg; $("undoBtn").hidden = !fn; $("undoToast").hidden = false;
+    clearTimeout(undoTimer); undoTimer = setTimeout(hideUndo, 12000);
+  }
+  function hideUndo(){ undoFn = null; clearTimeout(undoTimer); $("undoToast").hidden = true; }
+  $("undoBtn").addEventListener("click", () => { const f = undoFn; hideUndo(); if (f) f(); });
+  $("undoX").addEventListener("click", hideUndo);
+  const snapMenu = () => dishes.map(d => ({ ...d }));
+  function restoreMenu(snap, msg){
+    dishes = snap; renderChips(); renderGrid(); updateRail(); persistMenu();
+    offerUndoAll(msg || "Undone.", null); setTimeout(hideUndo, 2500);
+  }
   let nextId = 1;
   let menuFilter = "all";
 
@@ -737,11 +758,13 @@
   function finishMove(cat, ids, movedId){
     const before = dishes.filter(x => x.cat === cat).map(x => String(x.id)).join(",");
     if (before === ids.join(",")) { renderGrid(); return; }
+    const snap = snapMenu();
     applyOrder(cat, ids);
     renderGrid();
     const c = grid.querySelector('.dish[data-id="'+movedId+'"]');
     if (c){ c.classList.add("moved-flash"); const b = c.querySelector(".drag-btn"); if (b) b.focus({ preventScroll: true }); }
     persistMenu();
+    offerUndoAll("Moved.", () => restoreMenu(snap, "Back where it was."));
   }
   function wireDrag(btn, card, d){
     // keyboard: arrows move one place
@@ -854,7 +877,9 @@
           want ? "It will show on your website again within a minute." : "It disappears from your website within a minute. You can switch it back on anytime.",
           want ? "Yes, show it" : "Yes, take it off");
         if (!ok) return;
+        const snap = snapMenu();
         d.on = want; e.target.checked = want; card.classList.toggle("off", !d.on); updateRail(); persistMenu();
+        offerUndoAll(d.name + (want ? " is back on the menu." : " is off the menu."), () => restoreMenu(snap));
       });
       (holders[d.cat] || grid).appendChild(card);
     });
@@ -992,14 +1017,17 @@
     }
     const ok = await askConfirm(editing ? "Save changes to " + editing.name + "?" : "Add " + data.name + "?", summary, editing ? "Yes, save" : "Yes, add it");
     if (!ok) return;
+    const snap = snapMenu(), wasEditing = !!editing, nm = data.name;
     if (editing){ Object.assign(editing, data); }
     else { dishes.push({ id: nextId++, on:true, ...data }); if(menuFilter!=="all" && menuFilter!==data.cat) menuFilter="all"; }
     closeDish(); renderChips(); renderGrid(); updateRail(); persistMenu();
+    offerUndoAll(wasEditing ? "Saved " + nm + "." : nm + " added.", () => restoreMenu(snap));
   });
   $("dmRemove").addEventListener("click", async ()=>{
     if (!editing) return;
     const ok = await askConfirm("Remove " + editing.name + " from your menu?", "It disappears from your website. To just hide it for a while, switch it off instead.", "Yes, remove");
-    if (ok){ dishes = dishes.filter(d => d !== editing); closeDish(); renderChips(); renderGrid(); updateRail(); persistMenu(); }
+    if (ok){ const snap = snapMenu(), nm = editing.name; dishes = dishes.filter(d => d !== editing); closeDish(); renderChips(); renderGrid(); updateRail(); persistMenu();
+      offerUndoAll(nm + " removed.", () => restoreMenu(snap, nm + " is back.")); }
   });
 
   // ---------- submissions ----------
@@ -1020,7 +1048,12 @@
   let showHandled = false;
   let voteSetup = { flavors: [], round: "" };
   let editingVote = false, confirmKey = "";
-  function setSubStatus(s, status){
+  function setSubStatus(s, status, noUndo){
+    const prev = (s.raw && s.raw.status) || (s.status === "new" ? "new" : "done");
+    if (!noUndo && prev !== status){
+      const label = status === "deleted" ? "Deleted." : status === "new" ? "Moved back to new." : status === "hidden" ? "Hidden." : "Marked as handled.";
+      offerUndoAll(label, () => { if (status === "deleted" && !subs.includes(s)) subs.push(s); setSubStatus(s, prev, true); });
+    }
     if (s.raw) s.raw.status = status;
     s.status = status === "new" ? "new" : "done";
     if (status === "deleted") subs = subs.filter(x => x !== s);
@@ -1334,7 +1367,15 @@
     const r = await write({ action: "saveText", items });
     publishing = false;
     $("txtPublish").textContent = "Review and publish";
-    if (r){ textEdits = {}; textKey = ""; applyText(r.text); }
+    if (r){
+      textEdits = {}; textKey = ""; applyText(r.text);
+      offerUndoAll(items.length === 1 ? "Wording published." : items.length + " changes published.", async () => {
+        publishing = true;
+        const back = await write({ action: "saveText", items: items.map(it => ({ key: it.key, text: it.before, before: it.text })) });
+        publishing = false;
+        if (back){ textKey = ""; applyText(back.text); offerUndoAll("Old wording is back.", null); setTimeout(hideUndo, 2500); }
+      });
+    }
   });
   let publishing = false;
 
@@ -1412,17 +1453,28 @@
   let heroList = copyList(HERO_DEFAULT), heroBusy = false, heroTyping = false, heroSaving = 0, heroAltTimer = null;
   let heroUndo = null;   // the last change, so it can be taken back with one tap
   function heroStatus(t){ $("heroStatus").textContent = t || ""; }
-  function offerUndo(u){ heroUndo = u; $("heroUndoBtn").hidden = !u; }
+  function offerUndo(u){ heroUndo = u; }
+  async function runHeroUndo(u){
+    if (u.dish){
+      const d = u.dish;
+      d.custom = u.custom; d.photo = u.photo; d.crop = u.crop;
+      renderGrid(); updateRail(); persistMenu();
+      heroStatus("Undone. " + d.name + " is back to its old photo.");
+      return;
+    }
+    heroList = u.hero; renderHero();
+    await saveHero("Undone. Live on your website within a minute.");
+  }
   function snapHero(){ return copyList(heroList); }
   async function saveHero(msg, flashIndex){
     if (!live()){ heroStatus(msg || "Saved."); return true; }
-    heroSaving++; heroStatus("Saving…"); $("heroUndoBtn").hidden = true;
+    heroSaving++; heroStatus("Saving…");
     const r = await write({ action:"saveHeroPhotos", photos: heroList });
     heroSaving--;
     if (r && r.ok){
       heroStatus(msg || "Saved. Live on your website within a minute.");
       if (flashIndex != null){ const el = $("heroGrid").querySelector('.hero-item[data-i="'+flashIndex+'"]'); if (el){ el.classList.add("saved-flash"); setTimeout(() => el.classList.remove("saved-flash"), 1200); } }
-      $("heroUndoBtn").hidden = !heroUndo;
+      if (heroUndo){ const u = heroUndo; heroUndo = null; offerUndoAll(msg || "Saved.", () => runHeroUndo(u)); }
       return true;
     }
     heroStatus("That didn't save. Please try again.");
@@ -1518,7 +1570,7 @@
   $("heroGrid").addEventListener("input", e => {
     const inp = e.target.closest(".hero-alt input"); if (!inp) return;
     heroList[+inp.closest(".hero-item").dataset.i].alt = inp.value;
-    offerUndo(null);
+    offerUndo(null); hideUndo();
     clearTimeout(heroAltTimer);
     heroAltTimer = setTimeout(() => { heroAltTimer = null; saveHero("Description saved."); }, 1200);
   });
@@ -1537,6 +1589,7 @@
       d.custom = url; d.photo = url; d.crop = "50 50 1";
       renderGrid(); updateRail(); persistMenu();
       heroStatus("Done. " + d.name + " now shows this photo on your menu.");
+      { const u = heroUndo; heroUndo = null; offerUndoAll(d.name + " has the new photo.", () => runHeroUndo(u)); }
       renderHero(); return;
     }
     offerUndo({ hero: snapHero(), what: "add" });
@@ -1571,19 +1624,6 @@
       m.onclick = e => { if (e.target === m) done(null); };
     });
   }
-  $("heroUndoBtn").addEventListener("click", async () => {
-    const u = heroUndo; if (!u) return;
-    offerUndo(null);
-    if (u.dish){
-      const d = u.dish;
-      d.custom = u.custom; d.photo = u.photo; d.crop = u.crop;
-      renderGrid(); updateRail(); persistMenu();
-      heroStatus("Undone. " + d.name + " is back to its old photo.");
-      return;
-    }
-    heroList = u.hero; renderHero();
-    await saveHero("Undone. Live on your website within a minute.");
-  });
   function applyHero(list){
     if (heroBusy || heroTyping || heroSaving || heroAltTimer || placeBusy) return;   // never overwrite something she is in the middle of
     heroList = copyList(Array.isArray(list) && list.length ? list : HERO_DEFAULT);
