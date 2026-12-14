@@ -387,6 +387,8 @@
   .hero-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 14px; }
   .hero-status { font-size: 13.5px; font-weight: 600; color: var(--wine); margin: 0 0 10px; min-height: 1em; }
   .hero-status:empty { margin: 0; min-height: 0; }
+  .hero-msg { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+  .hero-undo { font-size: 13.5px; font-weight: 700; margin: 0 0 10px; }
   .photo-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 4px; }
   .pick-btn { position: relative; overflow: hidden; display: inline-flex; align-items: center; padding: 9px 14px; font-size: 14px; }
   .pick-btn.busy { opacity: .6; pointer-events: none; }
@@ -500,7 +502,7 @@
     <div class="txt-card hero-card" id="heroCard">
       <h3>Top of your homepage</h3>
       <p class="hint">Shown in this order. Drag a photo to move it.</p>
-      <p class="hero-status" id="heroStatus" role="status"></p>
+      <div class="hero-msg"><p class="hero-status" id="heroStatus" role="status"></p><button type="button" class="link hero-undo" id="heroUndoBtn" hidden>Undo</button></div>
       <div class="hero-grid" id="heroGrid"></div>
     </div>
   </section>
@@ -1408,15 +1410,19 @@
   ];
   const copyList = l => l.map(p => ({ url: p.url, alt: p.alt || "" }));
   let heroList = copyList(HERO_DEFAULT), heroBusy = false, heroTyping = false, heroSaving = 0, heroAltTimer = null;
+  let heroUndo = null;   // the last change, so it can be taken back with one tap
   function heroStatus(t){ $("heroStatus").textContent = t || ""; }
+  function offerUndo(u){ heroUndo = u; $("heroUndoBtn").hidden = !u; }
+  function snapHero(){ return copyList(heroList); }
   async function saveHero(msg, flashIndex){
     if (!live()){ heroStatus(msg || "Saved."); return true; }
-    heroSaving++; heroStatus("Saving…");
+    heroSaving++; heroStatus("Saving…"); $("heroUndoBtn").hidden = true;
     const r = await write({ action:"saveHeroPhotos", photos: heroList });
     heroSaving--;
     if (r && r.ok){
       heroStatus(msg || "Saved. Live on your website within a minute.");
       if (flashIndex != null){ const el = $("heroGrid").querySelector('.hero-item[data-i="'+flashIndex+'"]'); if (el){ el.classList.add("saved-flash"); setTimeout(() => el.classList.remove("saved-flash"), 1200); } }
+      $("heroUndoBtn").hidden = !heroUndo;
       return true;
     }
     heroStatus("That didn't save. Please try again.");
@@ -1440,6 +1446,7 @@
   }
   function moveHero(from, to){
     if (from === to || to < 0 || to >= heroList.length) return;
+    offerUndo({ hero: snapHero(), what: "move" });
     heroList.splice(to, 0, heroList.splice(from, 1)[0]);
     renderHero();
     const g = $("heroGrid").querySelector('.hero-item[data-i="'+to+'"] .drag-btn'); if (g) g.focus({ preventScroll: true });
@@ -1485,6 +1492,7 @@
         heroBusy = false;
         const to = [...box.querySelectorAll(".hero-item")].indexOf(item);
         if (to === from){ renderHero(); return; }
+        offerUndo({ hero: snapHero(), what: "move" });
         heroList.splice(to, 0, heroList.splice(from, 1)[0]);
         renderHero();
         saveHero("Moved. Live on your website within a minute.", to);
@@ -1497,6 +1505,7 @@
     const i = +b.closest(".hero-item").dataset.i;
     const ok = await askConfirm("Remove photo " + (i+1) + " from your homepage?", "It comes off the top of your homepage within a minute. The photo itself stays saved, so you can add it again any time.", "Yes, remove");
     if (!ok) return;
+    offerUndo({ hero: snapHero(), what: "remove" });
     heroList.splice(i, 1); renderHero();
     saveHero("Removed. Live on your website within a minute.");
   });
@@ -1509,6 +1518,7 @@
   $("heroGrid").addEventListener("input", e => {
     const inp = e.target.closest(".hero-alt input"); if (!inp) return;
     heroList[+inp.closest(".hero-item").dataset.i].alt = inp.value;
+    offerUndo(null);
     clearTimeout(heroAltTimer);
     heroAltTimer = setTimeout(() => { heroAltTimer = null; saveHero("Description saved."); }, 1200);
   });
@@ -1523,11 +1533,13 @@
     if (!where){ heroStatus("Photo not used. Add it again any time."); renderHero(); return; }
     if (where.dish){
       const d = where.dish;
+      offerUndo({ dish: d, custom: d.custom, photo: d.photo, crop: d.crop });
       d.custom = url; d.photo = url; d.crop = "50 50 1";
       renderGrid(); updateRail(); persistMenu();
       heroStatus("Done. " + d.name + " now shows this photo on your menu.");
       renderHero(); return;
     }
+    offerUndo({ hero: snapHero(), what: "add" });
     if (where.first) heroList.unshift({ url, alt: "" }); else heroList.push({ url, alt: "" });
     renderHero();
     const idx = where.first ? 0 : heroList.length - 1;
@@ -1559,6 +1571,19 @@
       m.onclick = e => { if (e.target === m) done(null); };
     });
   }
+  $("heroUndoBtn").addEventListener("click", async () => {
+    const u = heroUndo; if (!u) return;
+    offerUndo(null);
+    if (u.dish){
+      const d = u.dish;
+      d.custom = u.custom; d.photo = u.photo; d.crop = u.crop;
+      renderGrid(); updateRail(); persistMenu();
+      heroStatus("Undone. " + d.name + " is back to its old photo.");
+      return;
+    }
+    heroList = u.hero; renderHero();
+    await saveHero("Undone. Live on your website within a minute.");
+  });
   function applyHero(list){
     if (heroBusy || heroTyping || heroSaving || heroAltTimer || placeBusy) return;   // never overwrite something she is in the middle of
     heroList = copyList(Array.isArray(list) && list.length ? list : HERO_DEFAULT);
