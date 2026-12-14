@@ -1,3 +1,4 @@
+import { SeasonGarland } from './SeasonDecor';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { SHEET_URL } from '../lib/sheetSync';
 import { motion } from 'framer-motion';
@@ -142,6 +143,7 @@ export default function Guestbook({ id = 'guestbook' }: { id?: string }) {
 
   return (
     <section id={id} className="guestbook-section parlour-paper relative py-[56px] md:py-[120px] px-[var(--edge)] md:px-[6vw] bg-[var(--cream)] overflow-hidden">
+      <SeasonGarland className="top-0" />
       <Starburst size={160} color="var(--gold)" className="pointer-events-none absolute top-[50px] left-[3vw] opacity-[0.10] hidden md:block" />
       <Starburst size={130} color="var(--berry)" className="pointer-events-none absolute bottom-[60px] right-[4vw] opacity-[0.09] hidden md:block" />
       {/* diner-table vignette */}

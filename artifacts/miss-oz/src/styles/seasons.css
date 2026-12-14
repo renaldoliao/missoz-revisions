@@ -1,0 +1,32 @@
+/* Seasonal patches. Every rule here is scoped to html[data-season], which is only set while a
+   season is active (see src/seasons). Outside a season none of this applies. */
+
+/* light-bulb border: swap warm white for the season's two colors */
+html[data-season] .bulbstrip-h .bulbs-a,
+html[data-season] .bulbstrip-v .bulbs-a { background-image: radial-gradient(circle at center, #FFF6EC 0 2.5px, var(--season-bulb-a) 3.5px, color-mix(in srgb, var(--season-bulb-a) 30%, transparent) 6px, transparent 10px); }
+html[data-season] .bulbstrip-h .bulbs-b,
+html[data-season] .bulbstrip-v .bulbs-b { background-image: radial-gradient(circle at center, #FFF6EC 0 2.5px, var(--season-bulb-b) 3.5px, color-mix(in srgb, var(--season-bulb-b) 30%, transparent) 6px, transparent 10px); }
+
+/* falling particles over the homepage photo */
+.season-particles { position: absolute; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; }
+.season-particles .flake {
+  position: absolute; top: -6%; border-radius: 50%;
+  background: radial-gradient(circle, #FFFDF7 0 45%, rgba(255,253,247,0.35) 60%, transparent 72%);
+  animation-name: seasonfall; animation-timing-function: linear; animation-iteration-count: infinite;
+}
+@keyframes seasonfall {
+  from { top: -6%; transform: translateX(0); }
+  to { top: 104%; transform: translateX(var(--drift)); }
+}
+
+/* garland of lights */
+.season-garland { position: absolute; left: 0; right: 0; width: 100%; height: auto; pointer-events: none; z-index: 5; }
+.season-garland.season-garland-block { position: relative; display: block; margin: 2px 0 -6px; z-index: 21; }
+.season-garland .gl-a { animation: garlandglow 2.4s ease-in-out infinite; }
+.season-garland .gl-b { animation: garlandglow 2.4s ease-in-out infinite; animation-delay: 1.2s; }
+@keyframes garlandglow { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .season-particles { display: none; }
+  .season-garland .gl-a, .season-garland .gl-b { animation: none; }
+}

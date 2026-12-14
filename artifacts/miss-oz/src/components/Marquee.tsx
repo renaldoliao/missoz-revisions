@@ -1,4 +1,5 @@
 import { Txt } from '../lib/siteText';
+import { SEASON_BAND_LINE } from './SeasonDecor';
 export default function Marquee() {
   // Scrolling brand ribbon — Portland roots, handmade, est. 2007.
   const segment = (
@@ -12,6 +13,11 @@ export default function Marquee() {
       <span className="font-display font-normal uppercase text-[18px] md:text-[24px] text-[var(--cocoa)] tracking-[4px] whitespace-nowrap">
         <Txt k="band.three">{"Est. 2007"}</Txt>
       </span>
+      {SEASON_BAND_LINE && (
+        <span className="font-script text-[var(--berry)] font-normal text-[28px] md:text-[38px] whitespace-nowrap">
+          {SEASON_BAND_LINE}
+        </span>
+      )}
     </>
   );
 
