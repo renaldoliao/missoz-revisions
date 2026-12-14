@@ -129,10 +129,10 @@
     var onDash = /dashboard/.test(location.pathname);
     var b = document.createElement("div");
     b.id = "practice-badge"; b.setAttribute("role", "note");
-    b.textContent = onDash ? "TEST COPY, not live. Changes here never reach your real website." : "TEST COPY, not live";
+    b.textContent = onDash ? "C: STUDIO 1801 TEST, not live. Nothing here reaches Millie or her website." : "C: STUDIO 1801 TEST";
     b.style.cssText = onDash
-      ? "display:block;width:100%;background:#2b1a22;color:#fbf2df;font:600 11px/1.3 system-ui,sans-serif;letter-spacing:.06em;text-align:center;padding:7px 12px;box-sizing:border-box"
-      : "position:fixed;left:10px;bottom:10px;z-index:99999;pointer-events:none;background:#2b1a22;color:#fbf2df;font:600 11px/1 system-ui,sans-serif;letter-spacing:.08em;padding:7px 10px;border-radius:999px;opacity:.85";
+      ? "display:block;width:100%;background:#1f3a2e;color:#eaf3ec;font:600 11px/1.3 system-ui,sans-serif;letter-spacing:.06em;text-align:center;padding:7px 12px;box-sizing:border-box"
+      : "position:fixed;left:10px;bottom:10px;z-index:99999;pointer-events:none;background:#1f3a2e;color:#eaf3ec;font:600 11px/1 system-ui,sans-serif;letter-spacing:.08em;padding:7px 10px;border-radius:999px;opacity:.85";
     if (onDash) document.body.insertBefore(b, document.body.firstChild); else document.body.appendChild(b);
   }
   if (document.body) badge(); else document.addEventListener("DOMContentLoaded", badge);
