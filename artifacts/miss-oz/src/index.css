@@ -1951,3 +1951,20 @@ select:focus-visible {
   stroke-width: 1;
   opacity: 0.55;
 }
+
+/* ── Holiday look (Dec 1 to Jan 6, see lib/season.ts) ── */
+html.holiday .bulbstrip-h .bulbs-a { background-image: radial-gradient(circle at center, #FFD9D2 0 3px, #E0485A 4px, rgba(224,72,90,0.25) 6px, transparent 10px); }
+html.holiday .bulbstrip-v .bulbs-a { background-image: radial-gradient(circle at center, #FFD9D2 0 3px, #E0485A 4px, rgba(224,72,90,0.25) 6px, transparent 10px); }
+html.holiday .bulbstrip-h .bulbs-b { background-image: radial-gradient(circle at center, #E2F5E6 0 3px, #3E9A63 4px, rgba(62,154,99,0.25) 6px, transparent 10px); }
+html.holiday .bulbstrip-v .bulbs-b { background-image: radial-gradient(circle at center, #E2F5E6 0 3px, #3E9A63 4px, rgba(62,154,99,0.25) 6px, transparent 10px); }
+.snowfall { position: absolute; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; }
+.snowfall .flake {
+  position: absolute; top: -6%; border-radius: 50%;
+  background: radial-gradient(circle, #FFFDF7 0 45%, rgba(255,253,247,0.35) 60%, transparent 72%);
+  animation-name: flakefall; animation-timing-function: linear; animation-iteration-count: infinite;
+}
+@keyframes flakefall {
+  from { top: -6%; transform: translateX(0); }
+  to { top: 104%; transform: translateX(var(--drift)); }
+}
+@media (prefers-reduced-motion: reduce) { .snowfall { display: none; } }

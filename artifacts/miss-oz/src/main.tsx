@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client';
 
+import './lib/season';
 import App from './App';
 
 import './index.css';
