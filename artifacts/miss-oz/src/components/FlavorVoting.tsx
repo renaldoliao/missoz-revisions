@@ -1,6 +1,9 @@
+import { Txt, useSiteText } from '../lib/siteText';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, animate, motion, useReducedMotion } from 'framer-motion';
 import { SHEET_URL } from '../lib/sheetSync';
+
+const VOTE_SCHEDULE_DEFAULT = 'We vote every two months. Voting runs January and February, and the winner is announced March 1. Then March and April, with the winner announced May 1, and so on through the year. Our seasonal flavors carry on as usual, separate from the vote.';
 
 type FlavorCard = {
   name: string;
@@ -78,6 +81,8 @@ export default function FlavorVoting() {
   const [votes, setVotes] = useState<number[] | null>(null);
   const [cards, setCards] = useState<FlavorCard[]>(CARDS);
   const [round, setRound] = useState('');
+  const siteText = useSiteText();
+  const winner = siteText('vote.winner', '').trim();
   const [voteError, setVoteError] = useState('');
   const [pending, setPending] = useState(false);
   const [choice, setChoice] = useState<number | null>(null);
@@ -159,10 +164,39 @@ export default function FlavorVoting() {
         <p className="text-[15px] italic leading-relaxed"
           style={{ color: 'rgba(28,13,12,0.65)' }}>
           {revealed
-            ? 'Tallied. We churn the winner next month. ♥'
-            : 'Every couple of months, the neighborhood picks what we churn next. One vote each.'}
+            ? 'Tallied, thank you! The winner is announced right here. ♥'
+            : 'Every two months, the neighborhood picks what we churn next. One vote each.'}
         </p>
+
+        {/* How the voting schedule works (editable in the dashboard: Website text, Flavor vote) */}
+        <div className="vote-schedule mt-[14px] rounded-[12px] px-[14px] py-[11px] text-[13.5px] leading-[1.45]"
+          style={{ background: 'rgba(232,177,190,0.16)', border: '1px solid rgba(115,32,62,0.14)', color: 'rgba(28,13,12,0.78)' }}>
+          <span className="block text-[9.5px] tracking-[2.6px] uppercase font-bold mb-[4px]" style={{ color: 'var(--berry-deep)', fontFamily: 'var(--font-sans)' }}>
+            How the vote works
+          </span>
+          <Txt k="vote.schedule">{VOTE_SCHEDULE_DEFAULT}</Txt>
+        </div>
       </div>
+
+      {/* The latest winner, shown only when one is filled in the dashboard */}
+      {winner && (
+        <div className="vote-winner mb-[16px] rounded-[16px] px-[18px] py-[16px] flex items-center gap-[14px]"
+          style={{ background: 'var(--berry)', color: 'var(--cream-hi)' }}>
+          <span aria-hidden="true" className="shrink-0 w-[46px] h-[46px] rounded-full flex items-center justify-center text-[22px]"
+            style={{ background: 'var(--gold-hi)', color: 'var(--berry-deep)' }}>★</span>
+          <div className="min-w-0">
+            <span className="block text-[9.5px] tracking-[2.6px] uppercase font-bold" style={{ color: 'var(--gold-hi)', fontFamily: 'var(--font-sans)' }}>
+              The vote is in
+            </span>
+            <span className="block text-[26px] md:text-[30px] leading-[0.95] my-[4px]" style={{ fontFamily: 'var(--font-groovy)', fontStyle: 'italic' }}>
+              {winner}
+            </span>
+            <span className="block text-[13.5px] leading-[1.4]" style={{ color: 'rgba(251,242,223,0.86)' }}>
+              <Txt k="vote.winnerNote">{'Chosen by your votes. Thank you for voting!'}</Txt>
+            </span>
+          </div>
+        </div>
+      )}
 
       {/* ── Accordion ── */}
       <div className="rounded-[16px] overflow-hidden"
