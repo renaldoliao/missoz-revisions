@@ -10,7 +10,7 @@
 import type { Req, Res } from "./_lib/mail";
 
 const SHEET_URL =
-  "https://script.google.com/macros/s/AKfycbwZNB1YrfBNIi8A8K9zPnKPbup6p_orj_MqSZ4hD5WrfDhf9Dll3ih4bkqybIVQOArDsg/exec";
+  "https://script.google.com/macros/s/AKfycbxPTWzjiRnBtDICxlG5LVedfBZfcUXFNmv-8uEF3J011h9PR8PpC9M7-BKnA-fkcZlZWA/exec";
 
 export default async function handler(_req: Req, res: Res) {
   try {

@@ -1269,7 +1269,7 @@
     const b = $("subsBadge"); b.textContent = n; b.hidden = !n; requestAnimationFrame(moveInk);
   }
   // ---------- google sheets backend ----------
-  const SHEET_API = "https://script.google.com/macros/s/AKfycbwZNB1YrfBNIi8A8K9zPnKPbup6p_orj_MqSZ4hD5WrfDhf9Dll3ih4bkqybIVQOArDsg/exec";                               // paste your Apps Script /exec URL here to go live
+  const SHEET_API = "https://script.google.com/macros/s/AKfycbxPTWzjiRnBtDICxlG5LVedfBZfcUXFNmv-8uEF3J011h9PR8PpC9M7-BKnA-fkcZlZWA/exec";                               // paste your Apps Script /exec URL here to go live
   const PASS_KEY = "missoz-dash-pass";
   let API_TOKEN = (() => { try { return localStorage.getItem(PASS_KEY) || sessionStorage.getItem(PASS_KEY) || ""; } catch(e){ return ""; } })();
   function forgetPass(){ try { localStorage.removeItem(PASS_KEY); sessionStorage.removeItem(PASS_KEY); } catch(e){} }
