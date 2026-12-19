@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, animate, motion, useReducedMotion } from 'framer-motion';
 import { SHEET_URL } from '../lib/sheetSync';
 
-const VOTE_SCHEDULE_DEFAULT = 'We vote every two months. Voting runs January and February, and the winner is announced March 1. Then March and April, with the winner announced May 1, and so on through the year. Our seasonal flavors carry on as usual, separate from the vote.';
+const VOTE_SCHEDULE_DEFAULT = "This round of voting closes December 31, and we'll announce the winning flavor right here on January 1. After that, we vote every two months: January and February, with the winner announced March 1, then March and April, with the winner announced May 1, and so on. Our seasonal flavors carry on as usual, separate from the vote.";
 
 type FlavorCard = {
   name: string;
