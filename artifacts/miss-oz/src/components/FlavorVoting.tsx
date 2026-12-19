@@ -3,6 +3,12 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, animate, motion, useReducedMotion } from 'framer-motion';
 import { SHEET_URL } from '../lib/sheetSync';
 
+function portlandToday(): string {
+  try {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  } catch { return new Date().toISOString().slice(0, 10); }
+}
+
 const VOTE_SCHEDULE_DEFAULT = "This round of voting closes December 31, and we'll announce the winning flavor right here on January 1. After that, we vote every two months: January and February, with the winner announced March 1, then March and April, with the winner announced May 1, and so on. Our seasonal flavors carry on as usual, separate from the vote.";
 
 type FlavorCard = {
@@ -92,7 +98,11 @@ export default function FlavorVoting() {
 
   const total = votes?.reduce((a, b) => a + b, 0) ?? 0;
   const leader = total > 0 ? votes!.indexOf(Math.max(...votes!)) : -1;
-  const revealed = choice !== null;
+  // Voting closes by itself after the closing date (Portland time). Millie sets the date in the
+  // dashboard (Website text, Flavor vote) when she starts each new round.
+  const closeDate = siteText('vote.closes', '2026-12-31').trim();
+  const closed = /^\d{4}-\d{2}-\d{2}$/.test(closeDate) && portlandToday() > closeDate;
+  const revealed = choice !== null || closed;
 
   useEffect(() => () => { if (burstTimer.current) clearTimeout(burstTimer.current); }, []);
   function applyResults(r: { cards: FlavorCard[]; counts: number[]; round: string }) {
@@ -112,7 +122,7 @@ export default function FlavorVoting() {
   }, []);
 
   async function handleVote(i: number) {
-    if (revealed || pending || !votes) return;
+    if (revealed || closed || pending || !votes) return;
     setPending(true);
     setVoteError('');
     try {
@@ -163,7 +173,9 @@ export default function FlavorVoting() {
 
         <p className="text-[15px] italic leading-relaxed"
           style={{ color: 'rgba(28,13,12,0.65)' }}>
-          {revealed
+          {closed
+            ? 'This round is closed. Here is how the neighborhood voted. ♥'
+            : revealed
             ? 'Tallied, thank you! The winner is announced right here. ♥'
             : 'Every two months, the neighborhood picks what we churn next. One vote each.'}
         </p>
@@ -177,6 +189,13 @@ export default function FlavorVoting() {
           <Txt k="vote.schedule">{VOTE_SCHEDULE_DEFAULT}</Txt>
         </div>
       </div>
+
+      {closed && !winner && (
+        <div className="vote-closed mb-[16px] rounded-[14px] px-[16px] py-[12px] text-[14px] leading-[1.45]" role="status"
+          style={{ background: 'var(--cocoa)', color: 'var(--cream-hi)' }}>
+          <Txt k="vote.closedNote">{'Voting for this round is closed. The winning flavor will be announced right here soon. Thank you for voting!'}</Txt>
+        </div>
+      )}
 
       {/* The latest winner, shown only when one is filled in the dashboard */}
       {winner && (
