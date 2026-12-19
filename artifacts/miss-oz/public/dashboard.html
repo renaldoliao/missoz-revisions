@@ -183,6 +183,16 @@
   .vote-form label { display: grid; gap: 4px; font-size: 12.5px; color: var(--ink-soft); }
   .vote-form label span { font-weight: 400; }
   .vote-form input { font: inherit; font-size: 15px; color: var(--ink); padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+  .vote-form .f-sub { font-size: 12.5px; color: var(--ink-soft); }
+  .vote-form .f-sub span { font-weight: 400; }
+  .vote-photo { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .vote-photo-thumb { width: 64px; height: 64px; border-radius: 10px; background: var(--photo); object-fit: cover; flex: none; display: block; }
+  .vote-photo-thumb.empty { display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--ink-soft); text-align: center; line-height: 1.2; padding: 4px; }
+  .vote-form label.pick-btn { display: inline-flex; color: var(--ink); font-size: 14px; }
+  .vote-form .photo-status { flex-basis: 100%; }
+  .vote-shown-note { margin: 14px 0 0; font-size: 13px; color: var(--ink-soft); }
+  .txt-row select { width: 100%; font: inherit; font-size: 15.5px; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; }
+  .txt-row.dirty select { background: #fffaf0; border-color: #e8c98a; }
   .vote-form-foot { display: flex; justify-content: flex-end; align-items: center; gap: 18px; margin-top: 20px; }
   @media (max-width: 560px){ .req-actions { width: 100%; justify-content: space-between; } }
 
@@ -1050,7 +1060,8 @@
   const isAction = t => ACTION_TYPES.includes(t);
   let showHandled = false;
   let voteSetup = { flavors: [], round: "" };
-  let editingVote = false, confirmKey = "";
+  let editingVote = false, confirmKey = "", voteDraft = null, votePhotoBusy = 0;
+  const VOTE_BUILTIN_ART = ["earl grey", "vietnam coffee", "honey lavender"];   // flavors the website already has a picture for
   function setSubStatus(s, status, noUndo){
     const prev = (s.raw && s.raw.status) || (s.status === "new" ? "new" : "done");
     if (!noUndo && prev !== status){
@@ -1195,21 +1206,55 @@
       if (k === "resetvotes"){ confirmKey = ""; resetVotes(); }
     }));
     feed.querySelectorAll("[data-gb]").forEach(b => b.addEventListener("click", () => { const x = byN(b.dataset.n); if (x) setSubStatus(x, b.dataset.gb); }));
-    const ev = $("voteEdit"); if (ev) ev.addEventListener("click", () => { editingVote = true; renderFeed(); });
-    const vc = $("voteCancel"); if (vc) vc.addEventListener("click", () => { editingVote = false; renderFeed(); });
+    const ev = $("voteEdit"); if (ev) ev.addEventListener("click", () => { editingVote = true; voteDraft = null; renderFeed(); });
+    const vc = $("voteCancel"); if (vc) vc.addEventListener("click", () => { editingVote = false; voteDraft = null; renderFeed(); });
     const vf = $("voteForm"); if (vf) vf.addEventListener("submit", e => { e.preventDefault(); saveVoteFlavors(vf); });
+    if (vf){
+      const saveBtn = $("voteSave"); if (saveBtn) saveBtn.disabled = votePhotoBusy > 0;
+      vf.querySelectorAll("input[name]").forEach(inp => inp.addEventListener("input", () => {
+        const m = inp.name.match(/^(name|note)(\d)$/); if (m && voteDraft) voteDraft[+m[2]][m[1]] = inp.value;
+      }));
+      vf.querySelectorAll("[data-vpfile]").forEach(inp => inp.addEventListener("change", async e => {
+        const i = +inp.dataset.vpfile, file = e.target.files && e.target.files[0]; e.target.value = "";
+        if (!file || !voteDraft) return;
+        const draft = voteDraft;
+        const st = $("vpStatus"+i), btn = vf.querySelector('[data-vp="'+i+'"]');
+        votePhotoBusy++; if (btn) btn.classList.add("busy"); if ($("voteSave")) $("voteSave").disabled = true;
+        if (st) st.textContent = "Saving your photo…";
+        const label = (voteDraft[i].name || "").trim() || ("vote flavor " + (i+1));
+        const url = await uploadPhoto(file, 1200, label);
+        votePhotoBusy--;
+        if (!editingVote || voteDraft !== draft){ if ($("voteSave")) $("voteSave").disabled = votePhotoBusy > 0; return; }
+        if (url) voteDraft[i].image = url;
+        renderFeed();
+        const st2 = $("vpStatus"+i); if (st2) st2.textContent = url ? "Photo ready. Press Save to put it on your website." : "The photo didn't upload. Please try again.";
+      }));
+      vf.querySelectorAll("[data-vprm]").forEach(b => b.addEventListener("click", () => {
+        const i = +b.dataset.vprm; if (!voteDraft) return;
+        voteDraft[i].image = ""; renderFeed();
+        const st = $("vpStatus"+i); if (st) st.textContent = "Photo removed. Press Save to keep it that way.";
+      }));
+    }
   }
   function voteView(rows){
     const flavors = (voteSetup.flavors && voteSetup.flavors.length) ? voteSetup.flavors : [];
     if (editingVote){
-      const f = [0,1,2].map(i => flavors[i] || { name:"", note:"", image:"" });
+      // the draft keeps what she typed and uploaded, even if new votes refresh this screen
+      if (!voteDraft) voteDraft = [0,1,2].map(i => ({ name:"", note:"", image:"", ...(flavors[i] || {}) }));
+      const f = voteDraft;
       return '<form class="tally vote-form" id="voteForm"><p class="tally-total">Pick the 3 flavors for the next vote</p>' +
         '<p class="hint">Saving starts a fresh vote. Current votes are kept in the Sheet under "Flavor Votes (past)".</p>' +
         f.map((x,i) => '<fieldset><legend>Flavor '+(i+1)+'</legend>' +
           '<label>Name<input name="name'+i+'" value="'+h(x.name)+'" placeholder="e.g. Black Sesame"></label>' +
           '<label>Short description<input name="note'+i+'" value="'+h(x.note)+'" placeholder="e.g. toasted sesame, nutty and smooth"></label>' +
-          '<label>Photo link (optional)<input name="image'+i+'" value="'+h(x.image)+'" placeholder="https://..."></label></fieldset>').join("") +
-        '<div class="vote-form-foot"><button type="button" class="link" id="voteCancel">Cancel</button><button type="submit" class="req-done">Save and start new vote</button></div></form>';
+          '<div class="f-sub">Photo <span>(optional)</span></div>' +
+          '<div class="vote-photo">' +
+            (x.image ? '<img class="vote-photo-thumb" src="'+h(thumb(x.image, 200))+'" alt="">' : '<span class="vote-photo-thumb empty">'+(VOTE_BUILTIN_ART.includes(String(x.name||"").trim().toLowerCase()) ? "Usual picture" : "No photo")+'</span>') +
+            '<label class="btn btn-soft pick-btn" data-vp="'+i+'"><input type="file" accept="image/*" data-vpfile="'+i+'" aria-label="Upload a photo for flavor '+(i+1)+'"><span>'+(x.image ? "Change photo" : "Upload a photo")+'</span></label>' +
+            (x.image ? '<button type="button" class="link" data-vprm="'+i+'">Remove photo</button>' : '') +
+            '<span class="photo-status" id="vpStatus'+i+'" role="status"></span>' +
+          '</div></fieldset>').join("") +
+        '<div class="vote-form-foot"><button type="button" class="link" id="voteCancel">Cancel</button><button type="submit" class="req-done" id="voteSave">Save and start new vote</button></div></form>';
     }
     const tally = {};
     flavors.forEach(f => tally[f.name] = 0);
@@ -1218,15 +1263,22 @@
     return '<div class="tally"><p class="tally-total">'+(rows.length ? rows.length+(rows.length===1?" vote":" votes")+' so far' : 'No votes yet this round')+'</p>' +
       list.map(([k,n],i)=>'<div class="tally-row'+(i===0&&n?' lead':'')+'"><div class="tally-name">'+h(k)+'</div><div class="tally-bar"><span style="width:'+(n?Math.max(6,Math.round(n/max*100)):0)+'%"></span></div><div class="tally-n">'+n+'</div></div>').join("") +
       (rows.length ? '<p class="tally-last">Last vote '+h(niceWhen(rows[0].raw||{}))+'</p>' : '') +
-      '<div class="vote-actions"><button class="req-done" id="voteEdit">Change flavors</button>' + confirmBtn("resetvotes", "Reset votes", "Clear all votes and start over?") + '</div></div>';
+      '<div class="vote-actions"><button class="req-done" id="voteEdit">Change flavors</button>' + confirmBtn("resetvotes", "Reset votes", "Clear all votes and start over?") + '</div>' +
+      '<p class="vote-shown-note">The voting section is '+(voteHidden() ? '<b>hidden</b>' : '<b>shown</b>')+' on your website. To change that, go to Website text, then Flavor vote.</p></div>';
   }
   async function saveVoteFlavors(form){
+    if (votePhotoBusy > 0) return;
     const fd = new FormData(form);
-    const flavors = [0,1,2].map(i => ({ name: String(fd.get("name"+i)||"").trim(), note: String(fd.get("note"+i)||"").trim(), image: String(fd.get("image"+i)||"").trim() })).filter(f => f.name);
-    if (!flavors.length) return;
+    const flavors = [0,1,2].map(i => ({ name: String(fd.get("name"+i)||"").trim(), note: String(fd.get("note"+i)||"").trim(), image: String((voteDraft && voteDraft[i] && voteDraft[i].image) || "").trim() })).filter(f => f.name);
+    if (!flavors.length){ showSync("Please type at least one flavor name."); return; }
+    const votesNow = subs.filter(x => x.type === "vote").length;
+    if (votesNow){
+      const ok = await askConfirm("Start a new vote?", "This round has " + votesNow + (votesNow === 1 ? " vote" : " votes") + ". Saving starts a fresh vote, so the count goes back to zero. The old votes stay in your Sheet under \"Flavor Votes (past)\".\n\nOnly want to fix a photo or a description? This still restarts the vote.", "Yes, start a new vote");
+      if (!ok) return;
+    }
     voteSetup = { flavors, round: "" };
     subs = subs.filter(x => x.type !== "vote");
-    editingVote = false; renderSubChips(); renderFeed();
+    editingVote = false; voteDraft = null; renderSubChips(); renderFeed();
     const r = await write({ action:"saveVoteSetup", flavors }); if (r) voteSetup = { flavors: r.flavors || flavors, round: r.round };
   }
   async function resetVotes(){
@@ -1277,7 +1329,7 @@
 
   // ---------- website text ----------
   // Built-in wording, matching what the website shows when the Sheet has nothing for a line.
-  const TEXT_FIELDS = [{"key": "hero.tagline", "section": "Top of the homepage", "label": "Tagline under the logo", "text": "Sweet Memories Start Here."}, {"key": "hero.ribbon", "section": "Top of the homepage", "label": "Ribbon text", "text": "Portland's Homegrown Ice Cream Cafe"}, {"key": "band.pill", "section": "Scrolling band", "label": "Badge above the band", "text": "Small Batch, Big Heart"}, {"key": "band.one", "section": "Scrolling band", "label": "Band words 1", "text": "Portland's Own"}, {"key": "band.two", "section": "Scrolling band", "label": "Band words 2", "text": "Ice Cream Cafe"}, {"key": "band.three", "section": "Scrolling band", "label": "Band words 3", "text": "Est. 2007"}, {"key": "story.title", "section": "About us", "label": "Heading", "text": "About Miss Oz Ice Cream & Dessert"}, {"key": "story.p1", "section": "About us", "label": "Opening paragraph", "text": "Our story began in 2007 as Cool Moon Ice Cream, a neighborhood ice cream shop in Portland's Pearl District. When I took over in 2022, I wanted to honor what people already loved while bringing my own vision to life: a welcoming place to enjoy something sweet in every season."}, {"key": "story.p2", "section": "About us", "label": "Paragraph 2", "text": "Over time, that vision became Miss Oz Ice Cream & Dessert. Alongside our ice cream, made in small batches, we added coffee and homemade desserts, giving people more reasons to stop in, settle down, and enjoy a little time together."}, {"key": "story.p3", "section": "About us", "label": "Paragraph 3 (about Oz)", "text": "The name comes from my dog, Oz. This shop is the first business I've owned on my own, and Oz is the first dog I've raised as my own. Both hold a special place in my heart, and naming the shop after her felt like a natural way to bring that love into everything we do."}, {"key": "story.p4", "section": "About us", "label": "Paragraph 4", "text": "Today, we carry on the tradition of making ice cream that began here in 2007, crafting our ice cream from scratch in small batches. Our flavors range from familiar favorites to Kulfi, Thai Iced Tea, and Horchata, offering a taste of home for some and a little discovery for others."}, {"key": "story.p5", "section": "About us", "label": "Paragraph 5", "text": "At the heart of Miss Oz are the people who make it what it is: our customers, our team, and our neighbors. Whether you've been visiting since the Cool Moon days or are walking in for the first time, we're glad you're here. We hope you'll find a favorite flavor, a warm welcome, and a place that feels like part of your neighborhood."}, {"key": "story.lead", "section": "About us", "label": "Line before the motto", "text": "Our philosophy is simple:"}, {"key": "story.motto", "section": "About us", "label": "Motto", "text": "Small Batch. Big Heart."}, {"key": "story.p6", "section": "About us", "label": "Paragraph 6", "text": "We make our ice cream in small batches and our sauces from scratch, giving each the time and care it deserves. To us, that extra effort is part of the pleasure: a familiar flavor that makes you smile, or a new favorite you can't wait to share."}, {"key": "story.p7", "section": "About us", "label": "Paragraph 7", "text": "Inspired by the charm of 1950s ice cream parlors, we've created a place where you can slow down and enjoy the moment. The music, the atmosphere, and a scoop served with care are all invitations to stay a little longer."}, {"key": "story.p8", "section": "About us", "label": "Last paragraph", "text": "And the heart of it all is the people who walk through our door. Whether you're catching up with a friend, making memories with family, or simply treating yourself, we want you to feel welcome. At Miss Oz, we hope a little sweetness becomes a lovely part of your day."}, {"key": "oz.p1", "section": "Meet Oz", "label": "Paragraph 1", "text": "The shop is named after Oz, our beloved dog, and the reason we do things the way we do. Oregon is about as dog-friendly as a place can be, and she made every corner of it hers."}, {"key": "oz.p2", "section": "Meet Oz", "label": "Paragraph 2", "text": "She keeps a close eye on the kitchen, stars in her own daily vlog for our guests, and comes along when we travel to hunt down new flavors. Nothing goes on the menu until it passes her inspection."}, {"key": "oz.shifts", "section": "Meet Oz", "label": "Oz's shifts", "text": "My shifts: Monday–Thursday, 10:30 AM–2:30 PM or 2:30–6:00 PM. My schedule may change from week to week. If you miss me, say hello to my photo on the wall! 🐾"}, {"key": "oz.quote", "section": "Meet Oz", "label": "Pull quote", "text": "Oz has tested every flavor before you have."}, {"key": "vote.schedule", "section": "Flavor vote", "label": "How the vote works (note on the voting page)", "text": "This round of voting closes December 31, and we'll announce the winning flavor right here on January 1. After that, we vote every two months: January and February, with the winner announced March 1, then March and April, with the winner announced May 1, and so on. Our seasonal flavors carry on as usual, separate from the vote."}, {"key": "vote.closes", "section": "Flavor vote", "label": "Voting closes after this date (write it as YYYY-MM-DD, Portland time). Change it when you start a new round, e.g. 2027-02-28", "text": "2026-12-31"}, {"key": "vote.closedNote", "section": "Flavor vote", "label": "Message shown when voting is closed (before the winner is posted)", "text": "Voting for this round is closed. The winning flavor will be announced right here soon. Thank you for voting!"}, {"key": "vote.winner", "section": "Flavor vote", "label": "Winning flavor (leave empty to hide the announcement)", "text": ""}, {"key": "vote.winnerNote", "section": "Flavor vote", "label": "Line under the winning flavor", "text": "Chosen by your votes. Thank you for voting!"}, {"key": "cakes.title", "section": "Cheesecake", "label": "Name", "text": "Original Basque Cheesecake"}, {"key": "cakes.badge", "section": "Cheesecake", "label": "Small line", "text": "Made fresh weekly · by pre-order"}, {"key": "cakes.batch", "section": "Cheesecake", "label": "Heading", "text": "Handcrafted in Limited Weekly Batches"}, {"key": "cakes.body", "section": "Cheesecake", "label": "Description", "text": "Our whole Basque cheesecakes are made from scratch using 100% premium cream cheese and zero flour. Each cake is slow-baked, cooled at room temperature, and refrigerated overnight to develop its signature rich and creamy texture."}, {"key": "cakes.button", "section": "Cheesecake", "label": "Order button", "text": "Order a Whole Cheesecake →"}, {"key": "cakes.orders", "section": "Cheesecake", "label": "Orders box heading", "text": "Basque Cheesecake Orders"}, {"key": "cakes.ordersNote", "section": "Cheesecake", "label": "Orders box note", "text": "Made fresh to order in limited weekly batches."}, {"key": "events.title", "section": "Events page", "label": "Heading", "text": "Event Catering"}, {"key": "events.sub", "section": "Events page", "label": "Subheading", "text": "Private parties and weddings"}, {"key": "events.launch", "section": "Events page", "label": "Launch note", "text": "Event Catering will launch in Summer 2027."}, {"key": "events.body", "section": "Events page", "label": "Intro", "text": "We're preparing a new way to bring Miss Oz treats to your celebrations. In the meantime, tell us about your event so we can start planning."}, {"key": "events.form", "section": "Events page", "label": "Form heading", "text": "Tell us about your event"}, {"key": "wholesale.eyebrow", "section": "Wholesale page", "label": "Small label above heading", "text": "Wholesale program · Est. 2007"}, {"key": "wholesale.title", "section": "Wholesale page", "label": "Heading", "text": "Become our Wholesale Partner"}, {"key": "wholesale.sub", "section": "Wholesale page", "label": "Subheading", "text": "The same small-batch case, in sizes built for your menu."}, {"key": "wholesale.pitch", "section": "Wholesale page", "label": "Pitch next to photos", "text": "Small batches, churned fresh in the Pearl District. Let’s bring Miss Oz to your menu."}, {"key": "wholesale.offer", "section": "Wholesale page", "label": "Offerings heading", "text": "Wholesale Offerings"}, {"key": "wholesale.minimums", "section": "Wholesale page", "label": "Minimums and pickup schedule", "text": "Wholesale Order Minimums\n• Orders that include ice cream: $300 minimum total order. Cookies may count toward this minimum.\n• Cookie-only orders: Minimum 12 cookies per flavor. The $300 minimum does not apply.\n• All cookies must be ordered in quantities of 12 per flavor.\n\nWeekly Order & Pickup Schedule\nOrders close every Friday for pickup the following Wednesday after 2 PM. If you need a different pickup schedule, let us know when placing your order—we’ll do our best to accommodate you."}, {"key": "footer.sub", "section": "Footer", "label": "Line under the big heading", "text": "Miss Oz & the whole parlor."}, {"key": "footer.photo", "section": "Footer", "label": "Photo caption", "text": "off to find the next flavor"}, {"key": "footer.dogs", "section": "Footer", "label": "Dog-friendly note", "text": "Well-behaved pups welcome inside!"}, {"key": "footer.hours", "section": "Footer", "label": "Opening hours", "text": "OPEN DAILY\n11AM–10PM"}];
+  const TEXT_FIELDS = [{"key": "hero.tagline", "section": "Top of the homepage", "label": "Tagline under the logo", "text": "Sweet Memories Start Here."}, {"key": "hero.ribbon", "section": "Top of the homepage", "label": "Ribbon text", "text": "Portland's Homegrown Ice Cream Cafe"}, {"key": "band.pill", "section": "Scrolling band", "label": "Badge above the band", "text": "Small Batch, Big Heart"}, {"key": "band.one", "section": "Scrolling band", "label": "Band words 1", "text": "Portland's Own"}, {"key": "band.two", "section": "Scrolling band", "label": "Band words 2", "text": "Ice Cream Cafe"}, {"key": "band.three", "section": "Scrolling band", "label": "Band words 3", "text": "Est. 2007"}, {"key": "story.title", "section": "About us", "label": "Heading", "text": "About Miss Oz Ice Cream & Dessert"}, {"key": "story.p1", "section": "About us", "label": "Opening paragraph", "text": "Our story began in 2007 as Cool Moon Ice Cream, a neighborhood ice cream shop in Portland's Pearl District. When I took over in 2022, I wanted to honor what people already loved while bringing my own vision to life: a welcoming place to enjoy something sweet in every season."}, {"key": "story.p2", "section": "About us", "label": "Paragraph 2", "text": "Over time, that vision became Miss Oz Ice Cream & Dessert. Alongside our ice cream, made in small batches, we added coffee and homemade desserts, giving people more reasons to stop in, settle down, and enjoy a little time together."}, {"key": "story.p3", "section": "About us", "label": "Paragraph 3 (about Oz)", "text": "The name comes from my dog, Oz. This shop is the first business I've owned on my own, and Oz is the first dog I've raised as my own. Both hold a special place in my heart, and naming the shop after her felt like a natural way to bring that love into everything we do."}, {"key": "story.p4", "section": "About us", "label": "Paragraph 4", "text": "Today, we carry on the tradition of making ice cream that began here in 2007, crafting our ice cream from scratch in small batches. Our flavors range from familiar favorites to Kulfi, Thai Iced Tea, and Horchata, offering a taste of home for some and a little discovery for others."}, {"key": "story.p5", "section": "About us", "label": "Paragraph 5", "text": "At the heart of Miss Oz are the people who make it what it is: our customers, our team, and our neighbors. Whether you've been visiting since the Cool Moon days or are walking in for the first time, we're glad you're here. We hope you'll find a favorite flavor, a warm welcome, and a place that feels like part of your neighborhood."}, {"key": "story.lead", "section": "About us", "label": "Line before the motto", "text": "Our philosophy is simple:"}, {"key": "story.motto", "section": "About us", "label": "Motto", "text": "Small Batch. Big Heart."}, {"key": "story.p6", "section": "About us", "label": "Paragraph 6", "text": "We make our ice cream in small batches and our sauces from scratch, giving each the time and care it deserves. To us, that extra effort is part of the pleasure: a familiar flavor that makes you smile, or a new favorite you can't wait to share."}, {"key": "story.p7", "section": "About us", "label": "Paragraph 7", "text": "Inspired by the charm of 1950s ice cream parlors, we've created a place where you can slow down and enjoy the moment. The music, the atmosphere, and a scoop served with care are all invitations to stay a little longer."}, {"key": "story.p8", "section": "About us", "label": "Last paragraph", "text": "And the heart of it all is the people who walk through our door. Whether you're catching up with a friend, making memories with family, or simply treating yourself, we want you to feel welcome. At Miss Oz, we hope a little sweetness becomes a lovely part of your day."}, {"key": "oz.p1", "section": "Meet Oz", "label": "Paragraph 1", "text": "The shop is named after Oz, our beloved dog, and the reason we do things the way we do. Oregon is about as dog-friendly as a place can be, and she made every corner of it hers."}, {"key": "oz.p2", "section": "Meet Oz", "label": "Paragraph 2", "text": "She keeps a close eye on the kitchen, stars in her own daily vlog for our guests, and comes along when we travel to hunt down new flavors. Nothing goes on the menu until it passes her inspection."}, {"key": "oz.shifts", "section": "Meet Oz", "label": "Oz's shifts", "text": "My shifts: Monday–Thursday, 10:30 AM–2:30 PM or 2:30–6:00 PM. My schedule may change from week to week. If you miss me, say hello to my photo on the wall! 🐾"}, {"key": "oz.quote", "section": "Meet Oz", "label": "Pull quote", "text": "Oz has tested every flavor before you have."}, {"key": "vote.schedule", "section": "Flavor vote", "label": "How the vote works (note on the voting page)", "text": "This round of voting closes December 31, and we'll announce the winning flavor right here on January 1. After that, we vote every two months: January and February, with the winner announced March 1, then March and April, with the winner announced May 1, and so on. Our seasonal flavors carry on as usual, separate from the vote."}, {"key": "vote.closes", "section": "Flavor vote", "label": "Voting closes after this date (write it as YYYY-MM-DD, Portland time). Change it when you start a new round, e.g. 2027-02-28", "text": "2026-12-31"}, {"key": "vote.closedNote", "section": "Flavor vote", "label": "Message shown when voting is closed (before the winner is posted)", "text": "Voting for this round is closed. The winning flavor will be announced right here soon. Thank you for voting!"}, {"key": "vote.winner", "section": "Flavor vote", "label": "Winning flavor (leave empty to hide the announcement)", "text": ""}, {"key": "vote.winnerNote", "section": "Flavor vote", "label": "Line under the winning flavor", "text": "Chosen by your votes. Thank you for voting!"}, {"key": "vote.visible", "section": "Flavor vote", "label": "Voting section on the website (hide it between rounds if you like)", "text": "Show the voting section", "choices": ["Show the voting section", "Hide the voting section"]}, {"key": "cakes.title", "section": "Cheesecake", "label": "Name", "text": "Original Basque Cheesecake"}, {"key": "cakes.badge", "section": "Cheesecake", "label": "Small line", "text": "Made fresh weekly · by pre-order"}, {"key": "cakes.batch", "section": "Cheesecake", "label": "Heading", "text": "Handcrafted in Limited Weekly Batches"}, {"key": "cakes.body", "section": "Cheesecake", "label": "Description", "text": "Our whole Basque cheesecakes are made from scratch using 100% premium cream cheese and zero flour. Each cake is slow-baked, cooled at room temperature, and refrigerated overnight to develop its signature rich and creamy texture."}, {"key": "cakes.button", "section": "Cheesecake", "label": "Order button", "text": "Order a Whole Cheesecake →"}, {"key": "cakes.orders", "section": "Cheesecake", "label": "Orders box heading", "text": "Basque Cheesecake Orders"}, {"key": "cakes.ordersNote", "section": "Cheesecake", "label": "Orders box note", "text": "Made fresh to order in limited weekly batches."}, {"key": "events.title", "section": "Events page", "label": "Heading", "text": "Event Catering"}, {"key": "events.sub", "section": "Events page", "label": "Subheading", "text": "Private parties and weddings"}, {"key": "events.launch", "section": "Events page", "label": "Launch note", "text": "Event Catering will launch in Summer 2027."}, {"key": "events.body", "section": "Events page", "label": "Intro", "text": "We're preparing a new way to bring Miss Oz treats to your celebrations. In the meantime, tell us about your event so we can start planning."}, {"key": "events.form", "section": "Events page", "label": "Form heading", "text": "Tell us about your event"}, {"key": "wholesale.eyebrow", "section": "Wholesale page", "label": "Small label above heading", "text": "Wholesale program · Est. 2007"}, {"key": "wholesale.title", "section": "Wholesale page", "label": "Heading", "text": "Become our Wholesale Partner"}, {"key": "wholesale.sub", "section": "Wholesale page", "label": "Subheading", "text": "The same small-batch case, in sizes built for your menu."}, {"key": "wholesale.pitch", "section": "Wholesale page", "label": "Pitch next to photos", "text": "Small batches, churned fresh in the Pearl District. Let’s bring Miss Oz to your menu."}, {"key": "wholesale.offer", "section": "Wholesale page", "label": "Offerings heading", "text": "Wholesale Offerings"}, {"key": "wholesale.minimums", "section": "Wholesale page", "label": "Minimums and pickup schedule", "text": "Wholesale Order Minimums\n• Orders that include ice cream: $300 minimum total order. Cookies may count toward this minimum.\n• Cookie-only orders: Minimum 12 cookies per flavor. The $300 minimum does not apply.\n• All cookies must be ordered in quantities of 12 per flavor.\n\nWeekly Order & Pickup Schedule\nOrders close every Friday for pickup the following Wednesday after 2 PM. If you need a different pickup schedule, let us know when placing your order—we’ll do our best to accommodate you."}, {"key": "footer.sub", "section": "Footer", "label": "Line under the big heading", "text": "Miss Oz & the whole parlor."}, {"key": "footer.photo", "section": "Footer", "label": "Photo caption", "text": "off to find the next flavor"}, {"key": "footer.dogs", "section": "Footer", "label": "Dog-friendly note", "text": "Well-behaved pups welcome inside!"}, {"key": "footer.hours", "section": "Footer", "label": "Opening hours", "text": "OPEN DAILY\n11AM–10PM"}];
   let textRows = {};          // key -> text, exactly as the Sheet holds it
   let textEdits = {};         // key -> what she typed, not yet published
   let textKey = "";           // last Sheet snapshot, to skip re-rendering when nothing changed
@@ -1285,10 +1337,12 @@
   const sid = sec => "tx-" + sec.toLowerCase().replace(/[^a-z]+/g, "-");
   function fit(t){ if (!t.offsetParent) return; t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; }
   function shown(f){ const v = textRows[f.key]; return (v == null || String(v).trim() === "") ? "" : String(v); }
-  const PAGE_LINK = { "Top of the homepage":"/", "Scrolling band":"/", "About us":"/about", "Meet Oz":"/about#oz", "Cheesecake":"/#menu", "Events page":"/events", "Wholesale page":"/wholesale", "Footer":"/" };
+  const voteHidden = () => /^\s*hide/i.test(textRows["vote.visible"] || "");
+  const PAGE_LINK = { "Flavor vote":"/#vote", "Top of the homepage":"/", "Scrolling band":"/", "About us":"/about", "Meet Oz":"/about#oz", "Cheesecake":"/#menu", "Events page":"/events", "Wholesale page":"/wholesale", "Footer":"/" };
   let txtQuery = "";
   function rowState(f){
     if (f.key in textEdits) return '<span class="state pending">Not published yet</span>';
+    if (f.choices) return '';
     if (shown(f) && shown(f) !== f.text) return '<span class="state custom">Your wording</span><button class="link reset" data-reset="'+f.key+'">Use original</button>';
     return '<span class="state">Original wording</span>';
   }
@@ -1307,13 +1361,15 @@
           const dirty = f.key in textEdits;
           const val = dirty ? textEdits[f.key] : (shown(f) || f.text);
           return '<div class="txt-row'+(dirty?' dirty':'')+'" data-key="'+f.key+'"><div class="txt-meta"><label class="lab" for="tx_'+f.key+'">'+h(f.label)+'</label>'+rowState(f)+'</div>' +
-            '<textarea id="tx_'+f.key+'" rows="1" spellcheck="true">'+h(val)+'</textarea></div>';
+            (f.choices
+              ? '<select id="tx_'+f.key+'">'+f.choices.map(c => '<option'+(c === val ? ' selected' : '')+'>'+h(c)+'</option>').join("")+'</select></div>'
+              : '<textarea id="tx_'+f.key+'" rows="1" spellcheck="true">'+h(val)+'</textarea></div>');
         }).join("") + '</section>';
     }).join("");
     $("txtGroups").innerHTML = html || '<p class="txt-empty">No line matches "'+h(txtQuery)+'".</p>';
-    $("txtGroups").querySelectorAll("textarea").forEach(t => {
-      requestAnimationFrame(() => requestAnimationFrame(() => fit(t)));
-      t.addEventListener("input", () => {
+    $("txtGroups").querySelectorAll("textarea, select").forEach(t => {
+      if (t.tagName === "TEXTAREA") requestAnimationFrame(() => requestAnimationFrame(() => fit(t)));
+      t.addEventListener(t.tagName === "SELECT" ? "change" : "input", () => {
         const row = t.closest(".txt-row"), key = row.dataset.key, f = TEXT_FIELDS.find(x => x.key === key);
         if (t.value === (shown(f) || f.text)) delete textEdits[key]; else textEdits[key] = t.value;
         row.classList.toggle("dirty", key in textEdits);
@@ -1322,7 +1378,7 @@
         const navBtn = $("txtJump").querySelector('[data-jump="'+sid(f.section)+'"]');
         const edits = TEXT_FIELDS.some(x => x.section === f.section && x.key in textEdits), dot = navBtn.querySelector(".dot");
         if (edits && !dot) navBtn.insertAdjacentHTML("beforeend", '<span class="dot"></span>'); if (!edits && dot) dot.remove();
-        fit(t); updatePublishBar();
+        if (t.tagName === "TEXTAREA") fit(t); updatePublishBar();
       });
     });
     wireResets($("txtGroups"));
@@ -1352,6 +1408,7 @@
     textKey = key;
     textRows = {}; (rows || []).forEach(r => { if (r && r.key) textRows[String(r.key)] = r.text == null ? "" : String(r.text); });
     renderText();
+    if (subFilter === "vote" && !editingVote) renderFeed();
   }
   $("txtUndo").addEventListener("click", () => { textEdits = {}; renderText(); });
   $("txtPublish").addEventListener("click", async () => {

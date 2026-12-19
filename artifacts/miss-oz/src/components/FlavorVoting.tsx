@@ -2,6 +2,7 @@ import { Txt, useSiteText } from '../lib/siteText';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, animate, motion, useReducedMotion } from 'framer-motion';
 import { SHEET_URL } from '../lib/sheetSync';
+import { assetUrl, sized } from '../lib/photoUrl';
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -79,7 +80,7 @@ function cardsFromSheet(list: SheetFlavor[] | undefined): FlavorCard[] {
       ...(known ?? { bg: '#EAD8BE' }),
       name,
       note: String(f.note ?? '').trim() || known?.note || '',
-      ...(image ? { img: image } : {}),
+      ...(image && /^(https:\/\/|\/images\/)/.test(image) ? { img: sized(assetUrl(image), 600) } : {}),
     } as FlavorCard;
   });
 }
@@ -277,6 +278,13 @@ export default function FlavorVoting() {
                     <img loading="lazy" src={card.icon} alt="" aria-hidden="true" width={34} height={34}
                       className="vote-row-icon vote-row-icon-desktop w-[34px] h-[34px] object-contain"
                       style={{ filter: 'drop-shadow(0 1px 3px rgba(28,13,12,0.25))' }} />
+                  )}
+                  {!card.icon && card.img && (
+                    <img loading="lazy" src={card.img} alt="" aria-hidden="true" width={40} height={40}
+                      className="w-full h-full object-cover" />
+                  )}
+                  {!card.icon && !card.img && (
+                    <span aria-hidden="true" className="text-[16px]" style={{ color: 'var(--berry)' }}>♥</span>
                   )}
                   {card.mobileIcon && (
                     <img loading="lazy" src={card.mobileIcon} alt="" aria-hidden="true" width={34} height={34}
