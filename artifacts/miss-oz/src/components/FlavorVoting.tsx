@@ -129,6 +129,9 @@ export default function FlavorVoting() {
   const closeDate = parseCloseDate(siteText('vote.closes', '2026-12-31'));
   const closed = !!closeDate && portlandToday() > closeDate;
   const revealed = choice !== null || closed;
+  // Once voting closes, the results stay hidden until Millie posts the winner in the dashboard,
+  // so the announcement on her chosen day is a real reveal.
+  const hideResults = closed && !winner;
 
   useEffect(() => () => { if (burstTimer.current) clearTimeout(burstTimer.current); }, []);
   function applyResults(r: { cards: FlavorCard[]; counts: number[]; round: string }) {
@@ -200,7 +203,7 @@ export default function FlavorVoting() {
         <p className="text-[15px] italic leading-relaxed"
           style={{ color: 'rgba(28,13,12,0.65)' }}>
           {closed
-            ? 'This round is closed. Here is how the neighborhood voted. ♥'
+            ? (winner ? 'This round is closed. Here is how the neighborhood voted. ♥' : 'This round is closed. The winner will be announced right here soon. ♥')
             : revealed
             ? 'Tallied, thank you! The winner is announced right here. ♥'
             : 'Every two months, the neighborhood picks what we churn next. One vote each.'}
@@ -253,7 +256,7 @@ export default function FlavorVoting() {
         {cards.map((card, i) => {
           const pct = total && votes ? Math.round((votes[i] / total) * 100) : 0;
           const isChoice = choice === i;
-          const isLeader = revealed && i === leader;
+          const isLeader = revealed && !hideResults && i === leader;
           const isOpen = expanded === i;
           const isLast = i === cards.length - 1;
 
@@ -395,6 +398,10 @@ export default function FlavorVoting() {
                                   );
                                 })}
                               </button>
+                            ) : hideResults ? (
+                              <div className="vote-hidden text-[12.5px] font-semibold" style={{ color: 'var(--berry-deep)', fontFamily: 'var(--font-sans)' }}>
+                                Results revealed with the winner ♥
+                              </div>
                             ) : (
                               <div className="vote-result flex items-center gap-[10px]">
                                 <div className="text-[26px] leading-none shrink-0"
