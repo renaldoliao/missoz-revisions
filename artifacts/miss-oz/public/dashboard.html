@@ -1363,7 +1363,7 @@
       const f = TEXT_FIELDS.find(x => x.key === k), typed = textEdits[k];
       // clearing a box, or typing the original back, stores "" which means: use the original wording
       const text = (typed.trim() === "" || typed === f.text) ? "" : typed;
-      return { key: k, text, before: textRows[k] == null ? "" : textRows[k] };
+      return { key: k, text: sheetSafe(k, text), shown: text, before: textRows[k] == null ? "" : textRows[k] };
     });
     $("txtPublish").textContent = "Publishing...";
     publishing = true;
@@ -1374,13 +1374,17 @@
       textEdits = {}; textKey = ""; applyText(r.text);
       offerUndoAll(items.length === 1 ? "Wording published." : items.length + " changes published.", async () => {
         publishing = true;
-        const back = await write({ action: "saveText", items: items.map(it => ({ key: it.key, text: it.before, before: it.text })) });
+        const back = await write({ action: "saveText", items: items.map(it => ({ key: it.key, text: sheetSafe(it.key, it.before), before: it.shown })) });
         publishing = false;
         if (back){ textKey = ""; applyText(back.text); offerUndoAll("Old wording is back.", null); setTimeout(hideUndo, 2500); }
       });
     }
   });
   let publishing = false;
+  // Google Sheets turns a typed date into a date value. A leading ' keeps the closing date as plain
+  // text in the Sheet (the ' itself is not stored), so the website always reads it the same way.
+  const DATE_KEYS = ["vote.closes"];
+  function sheetSafe(key, text){ return DATE_KEYS.includes(key) && text ? "'" + String(text).trim() : text; }
 
   // ---------- sync ----------
   // The Sheet is the only truth. Every change is written, checked, then re-read.
@@ -1740,7 +1744,7 @@
     if (Array.isArray(st.text)){
       const have = new Set(st.text.map(r => String(r.key)));
       if (firstLoad && TEXT_FIELDS.some(f => !have.has(f.key))){
-        const r = await write({ action:"seedText", fields: TEXT_FIELDS });
+        const r = await write({ action:"seedText", fields: TEXT_FIELDS.map(f => ({ ...f, text: sheetSafe(f.key, f.text) })) });
         if (r && Array.isArray(r.text)) st.text = r.text;
       }
       applyText(st.text);
