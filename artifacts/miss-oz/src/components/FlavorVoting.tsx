@@ -3,6 +3,32 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, animate, motion, useReducedMotion } from 'framer-motion';
 import { SHEET_URL } from '../lib/sheetSync';
 
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const pad = (n: number) => String(n).padStart(2, '0');
+/** The closing date as YYYY-MM-DD. Google Sheets turns a typed date into its own date format, so this
+ *  reads every shape it can arrive in: 2026-12-31, 12/31/2026, Dec 31 2026, December 31, 2026, and
+ *  "Thu Dec 31 2026 00:00:00 GMT-0800 (...)". The calendar date is taken as written, never shifted by time zone. */
+export function parseCloseDate(raw: string): string {
+  const t = String(raw || '').trim();
+  let m = t.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return `${m[1]}-${pad(+m[2])}-${pad(+m[3])}`;
+  m = t.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/);
+  if (m) return `${m[3]}-${pad(+m[1])}-${pad(+m[2])}`;
+  m = t.match(/\b([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})\b/);
+  if (m) {
+    const mo = MONTHS.indexOf(m[1].toLowerCase());
+    if (mo >= 0) {
+      // A date typed straight into the Sheet can arrive as the evening before (for example
+      // "Wed Dec 30 2026 21:00:00" when the Sheet and the script sit in different time zones).
+      // A typed date is always midnight, so an afternoon or evening time means the next day.
+      const hr = t.match(/\b(\d{2}):\d{2}:\d{2}\b/);
+      const d = new Date(Date.UTC(+m[3], mo, +m[2] + (hr && +hr[1] >= 12 ? 1 : 0)));
+      return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+    }
+  }
+  return '';
+}
+
 function portlandToday(): string {
   try {
     return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -100,8 +126,8 @@ export default function FlavorVoting() {
   const leader = total > 0 ? votes!.indexOf(Math.max(...votes!)) : -1;
   // Voting closes by itself after the closing date (Portland time). Millie sets the date in the
   // dashboard (Website text, Flavor vote) when she starts each new round.
-  const closeDate = siteText('vote.closes', '2026-12-31').trim();
-  const closed = /^\d{4}-\d{2}-\d{2}$/.test(closeDate) && portlandToday() > closeDate;
+  const closeDate = parseCloseDate(siteText('vote.closes', '2026-12-31'));
+  const closed = !!closeDate && portlandToday() > closeDate;
   const revealed = choice !== null || closed;
 
   useEffect(() => () => { if (burstTimer.current) clearTimeout(burstTimer.current); }, []);
