@@ -1104,7 +1104,7 @@
   function renderSubChips(){
     subChips.innerHTML = "";
     SUB_TYPES.forEach(t => {
-      const all = visibleSubs().filter(s=>s.type===t.key);
+      const all = (t.key === "vote" ? subs : visibleSubs()).filter(s=>s.type===t.key);
       const fresh = all.filter(s=>s.status==="new").length;
       const b = document.createElement("button");
       b.className = "chip" + (subFilter===t.key ? " active" : "");
@@ -1172,7 +1172,7 @@
         if (showHandled) html += done.map(reqCard).join("");
       }
     } else if (subFilter === "vote"){
-      html += voteView(rows);
+      html += voteView(subs.filter(s => s.type === "vote").slice().reverse());   // the whole round, whatever week or month is picked above
     } else {
       const st = x => String((x.raw && x.raw.status) || "new");
       const ordered = rows.filter(x => st(x)==="pinned").concat(rows.filter(x => st(x)!=="pinned"));
