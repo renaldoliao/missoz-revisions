@@ -4,10 +4,21 @@
   "buildCommand": "pnpm --filter @workspace/miss-oz build",
   "outputDirectory": "artifacts/miss-oz/dist/public",
   "framework": null,
-  "rewrites": [
+  "headers": [
     {
-      "source": "/((?!api/).*)",
-      "destination": "/index.html"
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": ".*\\.vercel\\.app$" }],
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
     }
+  ],
+  "redirects": [
+    { "source": "/menu", "destination": "/#menu", "permanent": true },
+    { "source": "/new-flavor", "destination": "/#new-flavor", "permanent": true }
+  ],
+  "rewrites": [
+    { "source": "/about", "destination": "/about/index.html" },
+    { "source": "/wholesale", "destination": "/wholesale/index.html" },
+    { "source": "/events", "destination": "/events/index.html" },
+    { "source": "/contact", "destination": "/contact/index.html" }
   ]
 }
