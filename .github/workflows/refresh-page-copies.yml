@@ -1,0 +1,56 @@
+# Keeps the search-engine copies of the website in step with Millie's dashboard.
+#
+# The copies are saved each time the site is published. Every 6 hours this checks the
+# website wording and menu in the Google Sheet. If anything changed since the last
+# check, it records that in a small file, which makes Vercel publish the site again,
+# so the copies pick up her changes. When nothing changed, it does nothing.
+name: Refresh page copies
+
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-page-copies
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the Sheet for changes
+        id: check
+        run: |
+          set -euo pipefail
+          url=$(grep -oE 'https://script\.google\.com/macros/s/[A-Za-z0-9_-]+/exec' api/site.ts | head -1)
+          curl -sSL --max-time 60 "${url}?action=site" -o /tmp/site.json
+          if [ "$(jq -r '.ok' /tmp/site.json)" != "true" ]; then
+            echo "The Sheet did not answer properly; trying again next time."
+            echo "changed=no" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          new=$(jq -S -c 'del(.ok)' /tmp/site.json | sha256sum | cut -d' ' -f1)
+          file=artifacts/miss-oz/page-copies.sheet-version
+          old=$(cat "$file" 2>/dev/null || true)
+          if [ "$new" = "$old" ]; then
+            echo "No changes in the Sheet."
+            echo "changed=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "$new" > "$file"
+            echo "changed=yes" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish again so the copies are refreshed
+        if: steps.check.outputs.changed == 'yes'
+        run: |
+          git config user.name "Studio 1801"
+          git config user.email "hello@1801.studio"
+          git add artifacts/miss-oz/page-copies.sheet-version
+          git commit -m "Refresh the page copies for search engines (the Sheet changed)"
+          git push
