@@ -2,7 +2,8 @@
 #
 # The copies are saved each time the site is published. Every 6 hours this checks the
 # website wording and menu in the Google Sheet. If anything changed since the last
-# check, it records that in a small file, which makes Vercel publish the site again,
+# check, or a date passed that changes the site (voting closes, holiday hours end), it
+# records that in a small file, which makes Vercel publish the site again,
 # so the copies pick up her changes. When nothing changed, it does nothing.
 name: Refresh page copies
 
@@ -35,7 +36,17 @@ jobs:
             echo "The Sheet did not answer properly; trying again next time."
             echo "changed=no" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          new=$(jq -S -c 'del(.ok)' /tmp/site.json | sha256sum | cut -d' ' -f1)
+          # Dates that switch something on the site by themselves (voting closes, holiday hours hide).
+          # When one of them passes, publish again so the copies match what visitors see.
+          today=$(TZ=America/Los_Angeles date +%F)
+          passed=""
+          for pair in "vote.closes=2026-12-31" "footer.holidayUntil=2027-01-01"; do
+            key=${pair%%=*}; def=${pair#*=}
+            val=$(jq -r --arg k "$key" '(.text | if type=="array" then (map({(.key):.text})|add) else . end)[$k] // ""' /tmp/site.json | sed "s/^'//")
+            case "$val" in [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*) val=${val:0:10};; "") val=$def;; *) val="";; esac
+            if [ -n "$val" ] && [[ "$today" > "$val" ]]; then passed="$passed $key"; fi
+          done
+          new=$( (jq -S -c 'del(.ok)' /tmp/site.json; echo "passed:$passed") | sha256sum | cut -d' ' -f1)
           file=artifacts/miss-oz/page-copies.sheet-version
           old=$(cat "$file" 2>/dev/null || true)
           if [ "$new" = "$old" ]; then
