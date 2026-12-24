@@ -1,9 +1,27 @@
 import { useState } from 'react';
-import { Txt } from '../lib/siteText';
+import { Txt, useSiteText } from '../lib/siteText';
+import { parseCloseDate, portlandToday } from './FlavorVoting';
 import { Bunting } from './Decor';
 import { SeasonSnowCap } from './SeasonDecor';
 import PawMark from './PawMark';
 import { useMobileForm, MOBILE_FORM_SUCCESS, MOBILE_FORM_FAILURE } from '../hooks/useMobileForm';
+
+/* Holiday hours under the regular hours. Millie edits them in the dashboard (Website text, Footer).
+   They hide by themselves after the "show until" date (Portland time), so nobody has to remember to remove them. */
+export const HOLIDAY_HOURS_DEFAULT = "HOLIDAY HOURS\nDec 24: 11AM–10PM\nDec 25: Closed\nDec 31: 11AM–10PM\nJan 1: Closed";
+export const HOLIDAY_UNTIL_DEFAULT = '2027-01-01';
+
+function HolidayHours() {
+  const siteText = useSiteText();
+  const until = parseCloseDate(siteText('footer.holidayUntil', HOLIDAY_UNTIL_DEFAULT));
+  if (!until || portlandToday() > until) return null;
+  if (!siteText('footer.holiday', HOLIDAY_HOURS_DEFAULT).trim()) return null;
+  return (
+    <p className="footer-holiday-hours mt-[12px] leading-[1.7] text-[14px] text-[var(--gold-hi)]">
+      <Txt k="footer.holiday">{HOLIDAY_HOURS_DEFAULT}</Txt>
+    </p>
+  );
+}
 
 export default function Footer() {
   const [email, setEmail] = useState('');
@@ -101,6 +119,7 @@ export default function Footer() {
         <div className="max-[639px]:min-w-0">
           <h2 className="footer-label text-[var(--gold-hi)] tracking-[3px] font-semibold uppercase text-[13px] mb-[12px]">Hours</h2>
           <p className="leading-[1.8] text-[#EFE2CE]"><Txt k="footer.hours">{"OPEN DAILY\n11AM–10PM"}</Txt></p>
+          <HolidayHours />
         </div>
 
         {/* Mailing List */}

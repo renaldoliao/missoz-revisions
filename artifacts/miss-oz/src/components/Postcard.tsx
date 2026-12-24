@@ -8,6 +8,9 @@ import { Bunting } from './Decor';
 import { SeasonParticles, SeasonOrnaments, RibbonOrnament } from './SeasonDecor';
 import { SEASON } from '../seasons';
 import OrderChooser from './OrderChooser';
+
+// Miss Oz's digital gift cards, sold through Clover (Dec 2026).
+const GIFT_CARD_URL = 'https://www.clover.com/online-ordering/miss-oz-icecreamdessert-portland/giftcard';
 import { SITE_NAV_LINKS, SiteNavigationLink, sectionTarget } from './SiteNavigation';
 import { useIsMobile } from '../hooks/use-mobile';
 import { useSiteData, type HeroPhoto } from '../lib/sheetSync';
@@ -571,7 +574,7 @@ export default function Postcard({ showHero = true }: { showHero?: boolean }) {
                 <span aria-hidden="true" className="inline-block h-px w-[clamp(24px,3vw,48px)]" style={{ background: 'var(--hero-info)', opacity: 0.6 }} />
               </div>
               {/* CTA button */}
-              <div className="hero-entrance hero-enter-button hero-cta-wrap relative flex justify-center mt-[clamp(20px,2.2vw,30px)] pointer-events-auto">
+              <div className="hero-entrance hero-enter-button hero-cta-wrap relative flex flex-wrap justify-center gap-[clamp(10px,1vw,14px)] mt-[clamp(20px,2.2vw,30px)] pointer-events-auto">
                 <SiteNavigationLink
                   to={sectionTarget('menu', showHero)}
                   className="hero-menu-button mobile-view-menu interaction-primary mobile-minimum-12 group relative inline-flex min-h-[44px] items-center justify-center gap-[clamp(6px,0.6vw,9px)] rounded-full overflow-hidden font-bold uppercase tracking-[2.5px] text-[#FBF2DF] transition-all duration-300 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold)]"
@@ -597,6 +600,24 @@ export default function Postcard({ showHero = true }: { showHero?: boolean }) {
                     style={{ color: 'var(--hero-tagline)', fontSize: '0.88em', marginLeft: '-2px' }}
                   >→</span>
                 </SiteNavigationLink>
+                {/* Gift cards are sold on Miss Oz's Clover page; this is only a link. */}
+                <a
+                  href={GIFT_CARD_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hero-gift-button mobile-minimum-12 relative inline-flex min-h-[44px] items-center justify-center rounded-full font-bold uppercase tracking-[2.5px] text-[#FBF2DF] transition-colors duration-300 hover:bg-[rgba(251,242,223,0.18)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold)]"
+                  style={{
+                    fontFamily: 'var(--font-sans)',
+                    fontSize: 'clamp(11px,0.95vw,14px)',
+                    padding: 'clamp(10px,1vw,13px) clamp(22px,2vw,32px)',
+                    background: 'rgba(28,10,18,0.38)',
+                    border: '1.5px solid rgba(251,242,223,0.7)',
+                    textShadow: '0 1px 6px rgba(20,8,12,0.6)',
+                  }}
+                >
+                  Gift Cards
+                  <span className="sr-only"> (opens Clover in a new tab)</span>
+                </a>
               </div>
               <div
                 className="hero-mobile-carousel hidden pointer-events-auto"
