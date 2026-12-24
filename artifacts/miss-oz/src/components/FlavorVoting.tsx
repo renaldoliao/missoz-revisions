@@ -148,7 +148,7 @@ export default function FlavorVoting() {
     } catch { /* ignore */ }
   }
   useEffect(() => {
-    fetchResults().then(applyResults).catch(() => setVoteError('Vote totals are unavailable right now.'));
+    fetchResults().then(applyResults).catch(() => setVoteError('Vote results are unavailable right now.'));
   }, []);
 
   async function handleVote(i: number) {
@@ -169,7 +169,7 @@ export default function FlavorVoting() {
         setCards(r.cards); setVotes(r.counts);
       } catch {
         setVotes(null);
-        setVoteError('Your vote was recorded, but totals are unavailable right now.');
+        setVoteError('Your vote was recorded, but results are unavailable right now.');
       }
     } catch {
       setVoteError('We could not record your vote. Please try again.');
@@ -424,11 +424,14 @@ export default function FlavorVoting() {
                                       initial={{ width: 0 }} animate={{ width: `${pct}%` }}
                                       transition={reduce ? { duration: 0 } : { duration: 0.9, ease: 'easeOut', delay: 0.1 }} />
                                   </div>
-                                  <div className="text-[10.5px] mt-[4px]"
-                                    style={{ color: 'var(--cocoa)', opacity: 0.55, fontFamily: 'var(--font-sans)' }}>
-                                    {votes ? <><CountUp to={votes[i]} reduce={reduce} /> votes</> : <span className="api-availability-message">Totals unavailable</span>}
-                                    {isChoice && <span className="ml-1 font-bold" style={{ color: 'var(--berry-deep)', opacity: 1 }}>· your pick ♥</span>}
-                                  </div>
+                                  {/* Millie asked to show only percentages, not vote counts (Dec 2026). */}
+                                  {(!votes || isChoice) && (
+                                    <div className="text-[10.5px] mt-[4px]"
+                                      style={{ color: 'var(--cocoa)', opacity: 0.55, fontFamily: 'var(--font-sans)' }}>
+                                      {!votes && <span className="api-availability-message">Results unavailable</span>}
+                                      {isChoice && <span className="font-bold" style={{ color: 'var(--berry-deep)', opacity: 1 }}>Your pick ♥</span>}
+                                    </div>
+                                  )}
                                 </div>
                               </div>
                             )}
@@ -456,7 +459,7 @@ export default function FlavorVoting() {
       {/* Vote total */}
       <div className={`vote-total mt-[14px] text-[10.5px] max-[639px]:text-[12px] tracking-[3px] uppercase font-semibold ${voteError.includes('unavailable') ? 'api-availability-message' : ''}`}
         style={{ color: 'rgba(115,32,62,0.6)', fontFamily: 'var(--font-sans)' }}>
-        {voteError || (votes ? (total === 0 ? 'No votes yet. Be the first.' : `${total.toLocaleString()} neighbors have voted`) : 'Loading vote totals…')}
+        {voteError || (votes ? (total === 0 ? 'No votes yet. Be the first.' : (closed ? 'Thank you to everyone who voted ♥' : 'One vote per person ♥')) : 'Loading the vote…')}
       </div>
     </motion.div>
   );
