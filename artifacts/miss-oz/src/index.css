@@ -344,6 +344,16 @@
       transform: scale(0.97);
     }
   }
+  /* Vote button: the raised 6px edge is the same dark colour as the button, so it read as one
+     taller pill with the words sitting high. A soft shadow keeps the words visually centred. */
+  #vote .vote-btn.mech-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 38px;
+    line-height: 1;
+    box-shadow: 0 4px 12px rgba(28,13,12,0.22);
+  }
   @media (prefers-reduced-motion: reduce) {
     .mech-btn, .mech-btn:active, .mech-btn:focus-visible {
       transition: none;
