@@ -12,12 +12,12 @@ export const PUBLIC_ORIGIN = 'https://www.missozicecream.com';
 
 export const PAGE_META: Record<string, PageMeta> = {
   '/': {
-    title: 'Miss Oz Ice Cream & Dessert Cafe, Portland, Oregon',
-    description: "Small-batch handmade ice cream & desserts in Portland's Pearl District since 2007.",
+    title: 'Handmade Ice Cream & Desserts in Portland | Miss Oz',
+    description: "Discover handmade ice cream, croffles and sundaes in Portland's Pearl District. Explore our seasonal flavors and menu, or order for delivery.",
   },
   '/about': {
     title: 'About Us | Miss Oz Ice Cream & Dessert Cafe',
-    description: 'Read the story of Miss Oz Ice Cream & Dessert Cafe and meet Oz in Portland’s Pearl District.',
+    description: 'Read the story of Miss Oz Ice Cream and Dessert Cafe and meet Oz in Portland’s Pearl District.',
   },
   '/wholesale': {
     title: 'Wholesale | Miss Oz Ice Cream & Dessert Cafe',
@@ -25,11 +25,11 @@ export const PAGE_META: Record<string, PageMeta> = {
   },
   '/events': {
     title: 'Events | Miss Oz Ice Cream & Dessert Cafe',
-    description: 'Plan an event with Miss Oz Ice Cream & Dessert Cafe in the Pearl District, Portland, and send an event inquiry.',
+    description: 'Plan an event with Miss Oz Ice Cream and Dessert Cafe in the Pearl District, Portland, and send an event inquiry.',
   },
   '/contact': {
     title: 'Contact | Miss Oz Ice Cream & Dessert Cafe',
-    description: 'Contact Miss Oz Ice Cream & Dessert Cafe in the Pearl District, Portland, or leave a note in our guestbook.',
+    description: 'Contact Miss Oz Ice Cream and Dessert Cafe in the Pearl District, Portland, or leave a note in our guestbook.',
   },
 };
 
