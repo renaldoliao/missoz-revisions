@@ -19,6 +19,7 @@
     { "source": "/about", "destination": "/about/index.html" },
     { "source": "/wholesale", "destination": "/wholesale/index.html" },
     { "source": "/events", "destination": "/events/index.html" },
-    { "source": "/contact", "destination": "/contact/index.html" }
+    { "source": "/contact", "destination": "/contact/index.html" },
+    { "source": "/accessibility", "destination": "/accessibility/index.html" }
   ]
 }

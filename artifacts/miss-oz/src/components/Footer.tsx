@@ -29,13 +29,14 @@ export default function Footer() {
   const [status, setStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
   const validation = useMobileForm();
 
+  // Phones and computers both send the sign-up. Until Dec 2026 computers only showed
+  // "Thanks for subscribing!" without sending anything, so those sign-ups were lost.
   const handleSubscribe = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!validation.mobile) {
-      if (email.trim()) setSubmitted(true);
-      return;
-    }
-    if (status === 'sending' || status === 'success' || !validation.validate(event.currentTarget)) return;
+    if (status === 'sending' || status === 'success') return;
+    const form = event.currentTarget;
+    const valid = validation.mobile ? validation.validate(form) : form.reportValidity();
+    if (!valid) return;
     setStatus('sending');
     try {
       const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -48,10 +49,12 @@ export default function Footer() {
       if (!response.ok || result.ok !== true || result.note) throw new Error('Subscription not confirmed');
       setStatus('success');
       setEmail('');
+      if (!validation.mobile) setSubmitted(true);
     } catch {
       setStatus('error');
     }
   };
+
 
   return (
     <footer id="contact" className="miss-oz-footer bg-[var(--cocoa)] text-[var(--cream)] pt-[120px] pb-[64px] px-[var(--edge)] md:px-[6vw] max-[639px]:pt-[58px] max-[639px]:pb-[32px] relative mt-[80px] max-[767px]:mt-0">
@@ -147,20 +150,25 @@ export default function Footer() {
               <button
                 type="submit"
                 aria-busy={status === 'sending'}
-                aria-disabled={validation.mobile && (status === 'sending' || status === 'success') || undefined}
+                aria-disabled={status === 'sending' || status === 'success' || undefined}
                 className="interaction-primary clickable w-full py-[12px] px-[14px] max-[639px]:h-12 max-[639px]:py-0 bg-[var(--berry)] text-[var(--cream-hi)] text-[14px] tracking-[2px] uppercase font-semibold mech-btn hover:bg-[var(--berry-deep)] transition-colors rounded-sm"
                 style={{ fontFamily: 'var(--font-sans)' }}
               >
                 <span aria-hidden={status === 'sending' || undefined} role={status === 'success' ? 'status' : undefined} className={status === 'sending' ? 'opacity-0' : ''}>{validation.mobile && status === 'success' ? `✓ ${MOBILE_FORM_SUCCESS}` : 'Subscribe'}</span>
                 {status === 'sending' && <span role="status" aria-label="Sending" className="interaction-spinner absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" />}
               </button>
-              {validation.mobile && status === 'error' && <p role="alert" className="mobile-field-error">{MOBILE_FORM_FAILURE}</p>}
+              {status === 'error' && (validation.mobile
+                ? <p role="alert" className="mobile-field-error">{MOBILE_FORM_FAILURE}</p>
+                : <p role="alert" className="footer-subscribe-error text-[14px] leading-[1.45] text-[var(--pink)]">{MOBILE_FORM_FAILURE}</p>)}
             </form>
           )}
 
           {/* The Instagram icon now sits in front of the handle in the Contact column. */}
         </div>
       </div>
+      <p className="footer-legal mt-[34px] max-[639px]:mt-6 text-[13px] tracking-[0.04em] text-[#EFE2CE]">
+        <a className="footer-text-link" href="/accessibility">Accessibility</a>
+      </p>
     </footer>
   );
 }

@@ -16,7 +16,8 @@
     --green: #6f8a5c; --green-tint: #e7eede;
     --amber: #a5761f;
     --blush: #f0d5ce; --photo: #f3e5de;
-    --ink: #2b1a22; --ink-soft: #8a7580;
+    --ink: #2b1a22; --ink-soft: #6e5a64;
+    --green-text: #5a7349; --amber-text: #86601a; /* darker text versions so small words stay readable (contrast 4.5 or more) */
     --line: #ecdcd4; --line-soft: #f4ebe5;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -78,7 +79,7 @@
   .menu-sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
   .menu-sec-head h3 { font-family: "Fraunces", serif; font-weight: 600; font-size: 21px; margin: 0; }
   .menu-sec-head .meta { font-size: 13.5px; color: var(--ink-soft); margin-left: 10px; font-weight: 500; }
-  .menu-sec-head .meta .off { color: var(--amber); font-weight: 600; }
+  .menu-sec-head .meta .off { color: var(--amber-text); font-weight: 600; }
   .menu-sec-head .add { white-space: nowrap; }
   .menu-empty { color: var(--ink-soft); font-size: 14px; padding: 10px 2px; }
 
@@ -172,7 +173,7 @@
   .sure { font-size: 13.5px; color: var(--ink-soft); display: inline-flex; gap: 8px; align-items: center; }
   .req-actions { display: flex; align-items: center; gap: 18px; margin-left: auto; }
   .note-actions { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line-soft); }
-  .note-flag { font-size: 12.5px; font-weight: 700; color: var(--green); margin-bottom: 6px; }
+  .note-flag { font-size: 12.5px; font-weight: 700; color: var(--green-text); margin-bottom: 6px; }
   .note-flag.off { color: var(--ink-soft); }
   .hidden-note { background: transparent; }
   .hidden-note blockquote { color: var(--ink-soft); }
@@ -219,8 +220,8 @@
   .txt-meta { padding-top: 10px; }
   .txt-meta .lab { font-size: 14px; font-weight: 600; color: var(--ink); }
   .txt-meta .state { display: block; margin-top: 3px; font-size: 12.5px; color: var(--ink-soft); }
-  .txt-meta .state.pending { color: var(--amber); font-weight: 600; }
-  .txt-meta .state.custom { color: var(--green); }
+  .txt-meta .state.pending { color: var(--amber-text); font-weight: 600; }
+  .txt-meta .state.custom { color: var(--green-text); }
   .txt-meta .reset { margin-top: 4px; font-size: 12.5px; }
   .txt-row textarea { width: 100%; min-height: 1.5em; font: inherit; font-size: 15.5px; line-height: 1.55; color: var(--ink); background: var(--paper); border: 1px solid transparent; border-radius: 12px; padding: 9px 12px; resize: none; outline: none; overflow: hidden; transition: border-color .2s ease, background .2s ease, box-shadow .2s ease; }
   .txt-row textarea:hover { border-color: var(--line); }
@@ -246,7 +247,7 @@
   .period button { font: inherit; font-size: 13.5px; font-weight: 600; color: var(--ink-soft); background: none; border: 0; border-radius: 9px; padding: 7px 14px; cursor: pointer; transition: background .25s ease, color .25s ease, box-shadow .25s ease; }
   .period button.on { background: var(--surface); color: var(--wine); box-shadow: 0 1px 3px rgba(43,26,34,.1); }
   .period-note { color: var(--ink-soft); font-size: 13.5px; margin: 14px 2px 0; }
-  .chip .n.new { color: var(--amber); font-weight: 700; }
+  .chip .n.new { color: var(--amber-text); font-weight: 700; }
   .chip.active .n.new { color: #f6d9a8; }
   .req { background: var(--surface); border: 1px solid var(--line-soft); border-radius: 16px; padding: 18px 20px; margin-top: 12px; }
   .req.done { background: transparent; }
@@ -263,7 +264,7 @@
   .req-contact a { color: var(--wine); font-weight: 600; text-decoration: none; }
   .req-contact a:hover { text-decoration: underline; }
   .req-done { font: inherit; font-size: 14px; font-weight: 600; padding: 9px 16px; border-radius: 999px; border: 0; background: var(--wine); color: #fff; cursor: pointer; }
-  .req-undo { font: inherit; font-size: 13.5px; font-weight: 600; background: none; border: 0; color: var(--green); cursor: pointer; padding: 6px 0; }
+  .req-undo { font: inherit; font-size: 13.5px; font-weight: 600; background: none; border: 0; color: var(--green-text); cursor: pointer; padding: 6px 0; }
   .req-undo span { color: var(--ink-soft); font-weight: 500; margin-left: 6px; text-decoration: underline; text-underline-offset: 3px; }
   .tally { background: var(--surface); border: 1px solid var(--line-soft); border-radius: 16px; padding: 20px; margin-top: 12px; }
   .tally-total { margin: 0 0 14px; font-weight: 700; font-size: 16px; }
@@ -301,7 +302,7 @@
   .signout { font: inherit; font-size: 13.5px; color: var(--ink-soft); background: none; border: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
   .gate-err { color: #a0352a !important; font-size: 13.5px !important; min-height: 1em; }
   .e-stat { font-size: 12.5px; font-weight: 600; white-space: nowrap; flex: none; }
-  .e-stat.new { color: var(--amber); } .e-stat.done { color: var(--green); }
+  .e-stat.new { color: var(--amber-text); } .e-stat.done { color: var(--green-text); }
   .e-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
   .mark { background: none; border: none; padding: 2px 0; font-family: inherit; font-size: 12px; font-weight: 600; color: var(--wine); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(99,15,57,.3); }
   .mark:hover { text-decoration-color: var(--wine); }

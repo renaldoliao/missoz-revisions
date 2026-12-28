@@ -25,7 +25,7 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const APP = resolve(HERE, '..');
 const OUT = join(APP, 'dist', 'public');
-const ROUTES = ['/', '/about', '/wholesale', '/events', '/contact'];
+const ROUTES = ['/', '/about', '/wholesale', '/events', '/contact', '/accessibility'];
 const NOT_FOUND_PROBE = '/this-page-does-not-exist';
 const MIN_TEXT = 300; // a real page has far more text than this; less means it did not draw
 

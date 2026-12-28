@@ -8,7 +8,7 @@ import Home from '@/pages/home';
 import SiteLayout from '@/components/SiteLayout';
 import { Redirect, Route, Switch, Router as WouterRouter, useLocation } from 'wouter';
 import { NOT_FOUND_META, PAGE_META, PUBLIC_ORIGIN } from './pageMeta';
-import { AboutPage, ContactPage, EventsPage, WholesalePage } from './pageChunks';
+import { AboutPage, AccessibilityPage, ContactPage, EventsPage, WholesalePage } from './pageChunks';
 import { trackPageView } from './lib/analytics';
 
 const queryClient = new QueryClient();
@@ -143,6 +143,7 @@ function Router() {
             <Route path="/wholesale" component={WholesalePage} />
             <Route path="/events" component={EventsPage} />
             <Route path="/contact" component={ContactPage} />
+            <Route path="/accessibility" component={AccessibilityPage} />
             <Route component={NotFound} />
           </Switch>
         </motion.div>

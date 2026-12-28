@@ -1058,13 +1058,13 @@ select:focus-visible {
   justify-content: center;
   gap: 4px;
   margin-top: 8px;
-  color: #9A6E0B;
+  color: #7E5A08;
   font-size: 13px;
   line-height: 1.2;
 }
 
 .mobile-menu-meet-top {
-  color: #9A6E0B;
+  color: #7E5A08;
 }
 
 .mobile-menu-meet-bottom {
@@ -1989,3 +1989,65 @@ select:focus-visible {
   white-space: nowrap;
   scroll-margin-top: 90px;
 }
+
+/* Pause motion switch (src/components/MotionToggle.tsx). Sits inside the lit frame, bottom right. */
+.motion-toggle {
+  position: fixed;
+  right: calc(clamp(14px, 2vw, 26px) + 13px);
+  bottom: calc(clamp(14px, 2vw, 26px) + 13px);
+  z-index: 958; /* above the hero photo (955), under the lit frame (960) and the header (970) */
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 14px 0 12px;
+  border: 1px solid rgba(242, 225, 194, 0.45);
+  border-radius: 999px;
+  background: var(--cocoa);
+  color: var(--cream-hi);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.motion-toggle:focus-visible { outline: 3px solid var(--gold-hi); outline-offset: 2px; }
+.motion-toggle-pause {
+  width: 8px;
+  height: 10px;
+  border-left: 3px solid currentColor;
+  border-right: 3px solid currentColor;
+}
+.motion-toggle-play {
+  width: 0;
+  height: 0;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-left: 8px solid currentColor;
+}
+/* Phones: a round 44px button with just the symbol, so it covers as little of the page as possible.
+   The words stay for screen readers. */
+@media (max-width: 767px) {
+  .motion-toggle { width: 44px; height: 44px; min-height: 44px; padding: 0; justify-content: center; gap: 0; }
+  .motion-toggle-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Hidden while the phone menu is open, so it never sits on top of the menu. */
+html.mobile-menu-open .motion-toggle { display: none; }
+
+/* While paused, everything that loops stands still. The "sending" spinner keeps turning. */
+html.motion-paused *,
+html.motion-paused *::before,
+html.motion-paused *::after {
+  animation-play-state: paused !important;
+}
+html.motion-paused .interaction-spinner { animation-play-state: running !important; }

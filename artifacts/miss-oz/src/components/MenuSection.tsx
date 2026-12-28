@@ -110,7 +110,7 @@ function WelcomeCard() {
               >
                 <span
                   className="uppercase whitespace-nowrap mobile-minimum-12"
-                  style={{ fontFamily: 'var(--font-sans)', fontSize: '7px', letterSpacing: '1px', fontWeight: 700, color: 'rgba(59,16,32,0.55)' }}
+                  style={{ fontFamily: 'var(--font-sans)', fontSize: '7px', letterSpacing: '1px', fontWeight: 700, color: 'rgba(59,16,32,0.8)' }}
                 >
                   ✦ Admit One Sweet Tooth ✦
                 </span>
