@@ -14,7 +14,7 @@ const GIFT_CARD_URL = 'https://www.clover.com/online-ordering/miss-oz-icecreamde
 import { SITE_NAV_LINKS, SiteNavigationLink, sectionTarget } from './SiteNavigation';
 import { useIsMobile } from '../hooks/use-mobile';
 import { useSiteData, type HeroPhoto } from '../lib/sheetSync';
-import { isUploaded, sized } from '../lib/photoUrl';
+import { isUploaded, sized, localSrcSet } from '../lib/photoUrl';
 
 /* Full-width homepage slideshow — real storefront photos */
 type Slide = {
@@ -268,7 +268,9 @@ export default function Postcard({ showHero = true }: { showHero?: boolean }) {
         style={{ left: 'calc(50% - 6px)' }}
       >
         <img
-          src="/images/logo-official.webp"
+          srcSet={localSrcSet('images/logo-official.webp')}
+        sizes="52px"
+        src="/images/logo-official.webp"
           alt="Miss Oz, Ice Cream Cafe, Portland Oregon"
           className="block h-[52px] w-[52px] max-w-none object-contain"
         />
@@ -396,6 +398,8 @@ export default function Postcard({ showHero = true }: { showHero?: boolean }) {
               className="site-logo-link block rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold)]"
             >
               <img
+                srcSet={localSrcSet('images/logo-official.webp')}
+                sizes="(max-width: 767px) 52px, 285px"
                 src="/images/logo-official.webp"
                 alt="Miss Oz, Ice Cream Cafe, Portland Oregon"
                 className="block h-auto transition-[width] duration-300 ease-out"
@@ -686,6 +690,8 @@ export default function Postcard({ showHero = true }: { showHero?: boolean }) {
           className="site-logo-link block rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold)]"
         >
           <img
+            srcSet={localSrcSet('images/logo-official.webp')}
+            sizes="(max-width: 767px) 52px, 88px"
             src="/images/logo-official.webp"
             alt="Miss Oz, Ice Cream Cafe, Portland Oregon"
             className="block h-auto transition-[width] duration-300 ease-out"

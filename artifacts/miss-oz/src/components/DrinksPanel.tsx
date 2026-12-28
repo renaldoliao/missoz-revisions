@@ -1,8 +1,9 @@
 import MenuProductList from './MenuProductList';
+import { usePanelImages } from '../lib/panelImages';
 import { DRINKS } from './menuCatalog';
 import { syncCategory, useSheetMenu } from '../lib/sheetSync';
 import { cropFor, cropStyle } from '../lib/crop';
-import { assetUrl, sized } from '../lib/photoUrl';
+import { assetUrl, sized, localSrcSet } from '../lib/photoUrl';
 
 const MILKSHAKE_PHOTOS = [
   {
@@ -23,6 +24,7 @@ const MILKSHAKE_PHOTOS = [
 ];
 
 export default function DrinksPanel() {
+  const loadImages = usePanelImages();
   const drinks = syncCategory(DRINKS, useSheetMenu(), 'Drinks', (row) => ({ name: String(row.name), note: String(row.description ?? '') }));
   const milkshake = drinks.find((item) => item.name === 'Milkshakes');
 
@@ -57,7 +59,9 @@ export default function DrinksPanel() {
                   style={{ position: 'relative' }}
                 >
                   <img
-                    src={assetUrl(sized(photo.src, 700))}
+                    srcSet={loadImages ? localSrcSet(photo.src) : undefined}
+                    sizes="(max-width: 767px) 92vw, 340px"
+                    src={loadImages ? assetUrl(sized(photo.src, 700)) : undefined}
                     alt={photo.alt}
                     width={1000}
                     height={1250}

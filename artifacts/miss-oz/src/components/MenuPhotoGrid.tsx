@@ -1,5 +1,6 @@
 import { cropStyle } from '../lib/crop';
-import { assetUrl, sized } from '../lib/photoUrl';
+import { usePanelImages } from '../lib/panelImages';
+import { assetUrl, sized, localSrcSet } from '../lib/photoUrl';
 export type MenuPhotoGridItem = {
   src: string;
   alt: string;
@@ -21,6 +22,7 @@ export default function MenuPhotoGrid({
   aspectRatio = 'portrait',
   showCaptions = true,
 }: MenuPhotoGridProps) {
+  const loadImages = usePanelImages();
   const desktopColumns = layout === 'sundaes' ? 3 : Math.max(1, Math.min(3, photos.length));
   const desktopGridColumns = desktopColumns === 3
     ? 'xl:grid-cols-3'
@@ -44,7 +46,9 @@ export default function MenuPhotoGrid({
             }`}
           >
             <img
-              src={assetUrl(sized(photo.src, 900))}
+              srcSet={loadImages ? localSrcSet(photo.src) : undefined}
+              sizes="(max-width: 767px) 50vw, 480px"
+              src={loadImages ? assetUrl(sized(photo.src, 900)) : undefined}
               alt={photo.alt}
               width={960}
               height={aspectRatio === 'portrait' ? 1200 : 960}

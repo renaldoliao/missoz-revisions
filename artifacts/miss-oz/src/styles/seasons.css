@@ -56,3 +56,15 @@ html[data-season] .bulbstrip-v .bulbs-b { background-image: radial-gradient(circ
   .season-particles { display: none; }
   .season-garland .gl-a, .season-garland .gl-b { animation: none; }
 }
+
+/* Same fall, moved with transform instead of top, so the browser doesn't recalculate the page
+   layout on every frame. 1cqh is 1% of the snow layer's height, exactly what top: 1% meant.
+   Kept at the end of the file so it wins over the two .flake rules above. */
+@supports (height: 1cqh) {
+  .season-particles, .season-page-snow { container-type: size; }
+  .season-particles .flake, .season-page-snow .flake { top: 0; animation-name: seasonfallsmooth; will-change: transform; }
+  @keyframes seasonfallsmooth {
+    from { transform: translate(0, -6cqh); }
+    to { transform: translate(var(--drift), 104cqh); }
+  }
+}

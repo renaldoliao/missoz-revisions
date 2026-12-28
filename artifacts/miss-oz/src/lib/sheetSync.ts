@@ -20,20 +20,29 @@ export type SiteData = { menu: SheetMenuRow[] | null; text: Record<string, strin
  * Never cached, so what the owner saved is what the next visitor sees. */
 let siteRequest: Promise<SiteData | null> | null = null;
 
+function toSiteData(data: unknown): SiteData | null {
+  const d = data as { ok?: unknown; menu?: unknown; text?: unknown; heroPhotos?: unknown } | null;
+  if (!d || d.ok !== true) return null;
+  const menu = Array.isArray(d.menu) && d.menu.length ? (d.menu as SheetMenuRow[]) : null;
+  const text = d.text && typeof d.text === 'object' ? (d.text as Record<string, string>) : {};
+  const heroPhotos = Array.isArray(d.heroPhotos)
+    ? (d.heroPhotos as HeroPhoto[]).filter((p) => p && typeof p.url === 'string' && p.url.trim())
+    : [];
+  return { menu, text, heroPhotos };
+}
+
+/** The Sheet's data saved into the page when the site was published (see scripts/prerender.mjs).
+ * The page draws with it at once; the fresh read below replaces it only if something changed. */
+const embedded: SiteData | null =
+  typeof window !== 'undefined' ? toSiteData((window as unknown as { __MISSOZ_SITE__?: unknown }).__MISSOZ_SITE__) : null;
+const sameData = (a: SiteData | null, b: SiteData | null) => !!a && !!b && JSON.stringify(a) === JSON.stringify(b);
+
 function readSite(url: string, ms: number): Promise<SiteData | null> {
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), ms);
   return fetch(url, { signal: controller.signal, cache: 'no-store' })
     .then((res) => (res.ok ? res.json() : null))
-    .then((data) => {
-      if (!data || !data.ok) return null;
-      const menu = Array.isArray(data.menu) && data.menu.length ? (data.menu as SheetMenuRow[]) : null;
-      const text = data.text && typeof data.text === 'object' ? (data.text as Record<string, string>) : {};
-      const heroPhotos = Array.isArray(data.heroPhotos)
-        ? (data.heroPhotos as HeroPhoto[]).filter((p) => p && typeof p.url === 'string' && p.url.trim())
-        : [];
-      return { menu, text, heroPhotos };
-    })
+    .then((data) => toSiteData(data))
     .catch(() => null)
     .finally(() => window.clearTimeout(timer));
 }
@@ -44,6 +53,8 @@ function loadSite(): Promise<SiteData | null> {
   if (!siteRequest) {
     siteRequest = readSite('/api/site', 3500)
       .then((d) => d ?? readSite(`${SHEET_URL}?action=site&_=${Date.now()}`, 5000))
+      // if the Sheet can't be reached, keep the wording saved at publish time
+      .then((d) => d ?? embedded)
       .finally(() => {
         document.documentElement.classList.remove('sheet-loading');
       });
@@ -55,10 +66,10 @@ if (typeof window !== 'undefined') void loadSite();
 
 /** The Sheet's data once it arrives; null until then or if the Sheet can't be reached. */
 export function useSiteData(): SiteData | null {
-  const [data, setData] = useState<SiteData | null>(null);
+  const [data, setData] = useState<SiteData | null>(embedded);
   useEffect(() => {
     let alive = true;
-    loadSite().then((d) => alive && setData(d));
+    loadSite().then((d) => alive && setData((prev) => (sameData(prev, d) ? prev : d)));
     return () => {
       alive = false;
     };
