@@ -1,9 +1,10 @@
 import { FLAVOR_PHOTOS, type FlavorPhoto } from './MenuPhotos';
+import { usePanelImages } from '../lib/panelImages';
 import { resolveBadge, FLAVORS, SCALLOP_PATH, UBEREATS_URL } from './menuCatalog';
 import { MenuDivider } from './MenuPanelShared';
 import { syncCategory, useSheetMenu } from '../lib/sheetSync';
 import { cropStyle } from '../lib/crop';
-import { assetUrl, sized } from '../lib/photoUrl';
+import { assetUrl, sized, localSrcSet } from '../lib/photoUrl';
 import { useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 
@@ -45,6 +46,7 @@ const FLAVOR_CARDS: FlavorCard[] = [
 ];
 
 export default function FlavorPanel() {
+  const loadImages = usePanelImages();
   const sheetMenu = useSheetMenu();
   const cards = syncCategory(FLAVOR_CARDS, sheetMenu, 'Ice cream flavors', (row) => ({
     name: String(row.name),
@@ -90,7 +92,9 @@ export default function FlavorPanel() {
                   onClick={() => setZoomed(flavor)}
                 >
                 <img
-                  src={assetUrl(sized(flavor.photo.src, 900))}
+                  srcSet={loadImages ? localSrcSet(flavor.photo.src) : undefined}
+                  sizes="(max-width: 767px) 50vw, 470px"
+                  src={loadImages ? assetUrl(sized(flavor.photo.src, 900)) : undefined}
                   alt={photoAlt(flavor.photo)}
                   width={450}
                   height={600}

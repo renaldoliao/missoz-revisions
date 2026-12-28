@@ -1,9 +1,10 @@
 import MenuProductList from './MenuProductList';
+import { usePanelImages } from '../lib/panelImages';
 import { SUNDAES, SUNDAE_PHOTOS, resolveBadge } from './menuCatalog';
 import { MenuDivider } from './MenuPanelShared';
 import { syncCategory, useSheetMenu } from '../lib/sheetSync';
 import { cropStyle } from '../lib/crop';
-import { assetUrl, sized } from '../lib/photoUrl';
+import { assetUrl, sized, localSrcSet } from '../lib/photoUrl';
 
 function normalizeName(name: string) {
   return name.replace(/[’']/g, '').toLowerCase();
@@ -20,6 +21,7 @@ const SUNDAES_WITHOUT_PHOTOS = SUNDAES.filter(
 );
 
 export default function SundaesPanel() {
+  const loadImages = usePanelImages();
   const sheetMenu = useSheetMenu();
   const sundaes = syncCategory(SUNDAES, sheetMenu, 'Sundaes', (row) => ({ name: String(row.name), note: String(row.description ?? '') }));
   // follow the owner's order from the dashboard
@@ -56,7 +58,9 @@ export default function SundaesPanel() {
                 style={{ boxShadow: '0 12px 28px rgba(28,13,12,0.17)' }}
               >
                 <img
-                  src={assetUrl(sized(photo.src, 1000))}
+                  srcSet={loadImages ? localSrcSet(photo.src) : undefined}
+                  sizes="(max-width: 767px) 92vw, 560px"
+                  src={loadImages ? assetUrl(sized(photo.src, 1000)) : undefined}
                   alt={photo.alt}
                   width={960}
                   height={1200}

@@ -40,7 +40,7 @@
     <link rel="manifest" href="/site.webmanifest" />
 
     <!-- Preload critical fonts & hero image -->
-    <link rel="preload" href="/fonts/Higante-Black.otf" as="font" type="font/otf" crossorigin />
+    <link rel="preload" href="/fonts/Higante-Black.woff2" as="font" type="font/woff2" crossorigin />
     <!-- The first hero photo, fetched straight away at high priority. Phones
          and computers get their own size, so neither downloads the other's. -->
     <link rel="preload" href="/images/slide-cones.webp" as="image" type="image/webp" media="(min-width: 768px)" fetchpriority="high" />
@@ -105,8 +105,11 @@
     </style>
     <script>
       // hold the page for a moment so the Sheet's wording is in place on first paint; never longer than 1.8s
-      document.documentElement.classList.add('sheet-loading');
-      setTimeout(function () { document.documentElement.classList.remove('sheet-loading'); }, 1800);
+      // Pages saved at publish time already carry the Sheet's wording (window.__MISSOZ_SITE__), so no wait.
+      if (!window.__MISSOZ_SITE__) {
+        document.documentElement.classList.add('sheet-loading');
+        setTimeout(function () { document.documentElement.classList.remove('sheet-loading'); }, 1800);
+      }
     </script>
   </head>
   <body>
