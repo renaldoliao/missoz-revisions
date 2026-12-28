@@ -69,7 +69,34 @@ export default function OrderChooser({ variant = 'dark', label = 'Order Online',
     return () => observer.disconnect();
   }, [open, calcPos]);
 
-  const toggle = () => {
+  // Opened with the keyboard: move into the list so the delivery links can be reached.
+  // (The list sits at the end of the page, and scrolling there would close it.)
+  const openedByKeyboard = useRef(false);
+  useEffect(() => {
+    if (open && openedByKeyboard.current) {
+      dropdownRef.current?.querySelector<HTMLElement>('a')?.focus({ preventScroll: true });
+    }
+  }, [open]);
+
+  const closeToButton = () => {
+    setOpen(false);
+    btnRef.current?.focus({ preventScroll: true });
+  };
+
+  const onListKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const links = [...(dropdownRef.current?.querySelectorAll<HTMLElement>('a') ?? [])];
+    const at = links.indexOf(document.activeElement as HTMLElement);
+    const step = event.key === 'ArrowDown' || (event.key === 'Tab' && !event.shiftKey) ? 1
+      : event.key === 'ArrowUp' || (event.key === 'Tab' && event.shiftKey) ? -1 : 0;
+    if (!step) return;
+    event.preventDefault();
+    const next = links[at + step];
+    if (next) next.focus({ preventScroll: true });
+    else if (event.key === 'Tab') closeToButton();
+  };
+
+  const toggle = (event: React.MouseEvent) => {
+    openedByKeyboard.current = event.detail === 0;
     if (!open) {
       calcPos();
       setOpen(true);
@@ -82,7 +109,7 @@ export default function OrderChooser({ variant = 'dark', label = 'Order Online',
   useEffect(() => {
     if (!open) return;
     const close = () => setOpen(false);
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { if (dropdownRef.current?.contains(document.activeElement)) closeToButton(); else close(); } };
     const onMouse = (e: MouseEvent) => {
       const target = e.target as Node;
       if (!btnRef.current?.contains(target) && !dropdownRef.current?.contains(target)) close();
@@ -119,8 +146,9 @@ export default function OrderChooser({ variant = 'dark', label = 'Order Online',
   const dropdown = pos && (
     <motion.div
       ref={dropdownRef}
-      role="listbox"
+      role="group"
       aria-label="Choose a delivery platform"
+      onKeyDown={onListKeyDown}
       initial={{ opacity: 0, y: pos.openUp ? 6 : -6, scale: 0.97 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: pos.openUp ? 6 : -6, scale: 0.97 }}
@@ -166,7 +194,6 @@ export default function OrderChooser({ variant = 'dark', label = 'Order Online',
             href={p.url}
             target="_blank"
             rel="noopener noreferrer"
-            role="option"
             data-press-card
             onClick={() => setOpen(false)}
             style={{
@@ -193,7 +220,7 @@ export default function OrderChooser({ variant = 'dark', label = 'Order Online',
             }}
           >
             <span>{p.name}</span>
-            <span className="mobile-minimum-12" style={{ fontSize: 13, opacity: 0.6 }}>→</span>
+            <span aria-hidden="true" className="mobile-minimum-12" style={{ fontSize: 13, opacity: 0.6 }}>→</span>
           </a>
         );
       })}
@@ -221,7 +248,6 @@ export default function OrderChooser({ variant = 'dark', label = 'Order Online',
         ref={btnRef}
         type="button"
         aria-expanded={open}
-        aria-haspopup="listbox"
         onClick={toggle}
         className={`${triggerBase} ${triggerStyles[variant]}`}
       >

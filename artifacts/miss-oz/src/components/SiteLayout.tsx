@@ -55,6 +55,19 @@ export default function SiteLayout({ children, showHero }: { children: ReactNode
 
   return (
     <main className="page-content-gutter relative min-h-screen bg-[var(--cream)]">
+      {/* Hidden until a keyboard user presses Tab: jumps past the header. */}
+      <a
+        href="#main-content"
+        className="skip-link"
+        onClick={(event) => {
+          event.preventDefault();
+          const target = document.getElementById('main-content');
+          target?.focus({ preventScroll: true });
+          target?.scrollIntoView({ block: 'start', behavior: 'instant' });
+        }}
+      >
+        Skip to content
+      </a>
       <Loader enabled={showHero && showIntro} />
       <div className="paper-overlay" aria-hidden="true" />
       <div className="grain-overlay" aria-hidden="true" />
@@ -62,6 +75,7 @@ export default function SiteLayout({ children, showHero }: { children: ReactNode
       <PawTrail />
       <SeasonPageSnow />
       <Postcard showHero={showHero} />
+      <div className="relative"><span id="main-content" tabIndex={-1} className="skip-target">Main content</span></div>
       {children}
       <Footer />
     </main>

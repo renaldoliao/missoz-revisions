@@ -5,7 +5,7 @@ import { MenuDivider } from './MenuPanelShared';
 import { syncCategory, useSheetMenu } from '../lib/sheetSync';
 import { cropStyle } from '../lib/crop';
 import { assetUrl, sized, localSrcSet } from '../lib/photoUrl';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 
 type FlavorCard = {
@@ -58,6 +58,8 @@ export default function FlavorPanel() {
   );
   // The flavour whose photo is open in the close-up, if any.
   const [zoomed, setZoomed] = useState<FlavorCard | null>(null);
+  // Remembers which photo was opened, so closing it returns keyboard users to that photo.
+  const zoomOpener = useRef<HTMLButtonElement | null>(null);
   const photoAlt = (photo: FlavorPhoto) => photo.alt ?? (photo.name === 'Thai Iced Tea'
     ? 'A pale golden scoop of ice cream in a silver dessert dish'
     : `A scoop of ${photo.name} ice cream in a dessert dish`);
@@ -89,7 +91,7 @@ export default function FlavorPanel() {
                   type="button"
                   className="flavor-photo-button"
                   aria-label={`See a larger photo of ${flavor.name}`}
-                  onClick={() => setZoomed(flavor)}
+                  onClick={(event) => { zoomOpener.current = event.currentTarget; setZoomed(flavor); }}
                 >
                 <img
                   srcSet={loadImages ? localSrcSet(flavor.photo.src) : undefined}
@@ -221,7 +223,7 @@ export default function FlavorPanel() {
       <Dialog.Root open={zoomed !== null} onOpenChange={(open) => { if (!open) setZoomed(null); }}>
         <Dialog.Portal>
           <Dialog.Overlay className="flavor-zoom-overlay" />
-          <Dialog.Content className="flavor-zoom-content" aria-describedby={undefined}>
+          <Dialog.Content className="flavor-zoom-content" aria-describedby={undefined} onCloseAutoFocus={(event) => { event.preventDefault(); zoomOpener.current?.focus({ preventScroll: true }); }}>
             {zoomed?.photo && (
               <>
                 <img

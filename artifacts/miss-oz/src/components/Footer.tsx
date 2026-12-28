@@ -126,7 +126,7 @@ export default function Footer() {
         <div className="footer-mailing-list min-w-[260px] flex-1 max-w-[340px] max-[639px]:col-span-2 max-[639px]:min-w-0 max-[639px]:max-w-none scissor-cut p-[20px] max-[639px]:p-3 mt-[-20px] max-[639px]:mt-0 rounded-[10px]">
           <h2 className="footer-label text-[var(--gold-hi)] tracking-[3px] font-semibold uppercase text-[13px] mb-[12px]">Mailing List</h2>
           {submitted ? (
-            <p className="text-[#EFE2CE] text-[15px] mt-2 font-script-alt text-[22px]">Thanks for subscribing!</p>
+            <p role="status" className="text-[#EFE2CE] text-[15px] mt-2 font-script-alt text-[22px]">Thanks for subscribing!</p>
           ) : (
             <form onSubmit={handleSubscribe} noValidate onInput={(event) => { validation.clear(event); if (status === 'success') setStatus('idle'); }} className="mobile-form footer-mailing-fields flex flex-col gap-3 max-[639px]:flex-row max-[639px]:gap-2">
               <label className="sr-only footer-email-label" htmlFor="footer-email">Your email</label>

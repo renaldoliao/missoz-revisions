@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { sendToSheet } from '../lib/sheetSync';
 import { AnimatePresence, motion } from 'framer-motion';
 import { createPortal } from 'react-dom';
@@ -28,6 +28,7 @@ export default function CheesecakeOrder({ open, onClose }: { open: boolean; onCl
   const validation = useMobileForm();
   const [status, setStatus] = useState<OrderStatus>('idle');
   const [showSuccessCheck, setShowSuccessCheck] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
   const followingWednesday = getPickupWednesday();
 
   useEffect(() => {
@@ -35,12 +36,25 @@ export default function CheesecakeOrder({ open, onClose }: { open: boolean; onCl
     setStatus('idle');
     setShowSuccessCheck(false);
     validation.reset();
-    const closeOnEscape = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    // Keyboard users start inside the form, stay inside it, and return to the button that opened it.
+    const opener = document.activeElement as HTMLElement | null;
+    panelRef.current?.focus({ preventScroll: true });
+    const closeOnEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { onClose(); return; }
+      if (e.key !== 'Tab' || !panelRef.current) return;
+      const items = [...panelRef.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input, select, textarea')];
+      const first = items[0];
+      const last = items[items.length - 1];
+      const at = document.activeElement;
+      if (e.shiftKey && (at === first || at === panelRef.current)) { e.preventDefault(); last?.focus(); }
+      else if (!e.shiftKey && at === last) { e.preventDefault(); first?.focus(); }
+    };
     document.body.style.overflow = 'hidden';
     document.addEventListener('keydown', closeOnEscape);
     return () => {
       document.body.style.overflow = '';
       document.removeEventListener('keydown', closeOnEscape);
+      opener?.focus({ preventScroll: true });
     };
   }, [open, onClose]);
 
@@ -113,7 +127,9 @@ export default function CheesecakeOrder({ open, onClose }: { open: boolean; onCl
         exit={{ opacity: 0 }}
       >
         <motion.div
-          className="relative my-auto w-full max-w-[720px] rounded-[12px] p-[clamp(18px,3vw,34px)]"
+          ref={panelRef}
+          tabIndex={-1}
+          className="outline-none relative my-auto w-full max-w-[720px] rounded-[12px] p-[clamp(18px,3vw,34px)]"
           style={{ background: 'var(--cream-hi)', boxShadow: '0 20px 70px rgba(0,0,0,0.4)', border: '2px solid var(--gold)' }}
           initial={{ opacity: 0, y: 18, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
