@@ -1,6 +1,6 @@
 # Keeps the search-engine copies of the website in step with Millie's dashboard.
 #
-# The copies are saved each time the site is published. Every 6 hours this checks the
+# The copies are saved each time the site is published. Every hour this checks the
 # website wording and menu in the Google Sheet. If anything changed since the last
 # check, or a date passed that changes the site (voting closes, holiday hours end), it
 # records that in a small file, which makes Vercel publish the site again,
@@ -9,7 +9,7 @@ name: Refresh page copies
 
 on:
   schedule:
-    - cron: "23 */6 * * *"
+    - cron: "23 * * * *"
   workflow_dispatch:
 
 permissions:
