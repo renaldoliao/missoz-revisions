@@ -1998,15 +1998,15 @@ select:focus-visible {
   z-index: 958; /* above the hero photo (955), under the lit frame (960) and the header (970) */
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 32px;
-  padding: 0 14px 0 12px;
+  gap: 7px;
+  min-height: 28px;
+  padding: 0 12px 0 10px;
   border: 1px solid rgba(242, 225, 194, 0.45);
   border-radius: 999px;
   background: var(--cocoa);
   color: var(--cream-hi);
   font-family: var(--font-sans);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.14em;
   line-height: 1;
@@ -2027,10 +2027,13 @@ select:focus-visible {
   border-bottom: 5px solid transparent;
   border-left: 8px solid currentColor;
 }
-/* Phones: a round 44px button with just the symbol, so it covers as little of the page as possible.
-   The words stay for screen readers. */
+/* Phones: a round 32px button with just the symbol, so it covers as little of the page as possible.
+   32px stays above the 24px minimum tap size in WCAG 2.2. The words stay for screen readers. */
 @media (max-width: 767px) {
-  .motion-toggle { width: 44px; height: 44px; min-height: 44px; padding: 0; justify-content: center; gap: 0; }
+  /* !important: the site-wide phone rule makes every button at least 44px. */
+  .motion-toggle { width: 32px !important; height: 32px !important; min-width: 32px !important; min-height: 32px !important; padding: 0; justify-content: center; gap: 0; }
+  .motion-toggle-pause { width: 7px; height: 9px; border-left-width: 2.5px; border-right-width: 2.5px; }
+  .motion-toggle-play { border-top-width: 4.5px; border-bottom-width: 4.5px; border-left-width: 7px; }
   .motion-toggle-text {
     position: absolute;
     width: 1px;
