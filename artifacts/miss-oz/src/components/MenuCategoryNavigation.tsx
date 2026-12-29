@@ -155,7 +155,6 @@ export default function MenuCategoryNavigation({ activeCategory, onSelect, varia
                   aria-controls={`menu-panel-${index}`}
                   aria-selected={active}
                   tabIndex={active ? 0 : -1}
-                  aria-pressed={active}
                   onClick={() => onSelect(category)}
                   className="relative min-h-[44px] font-bold uppercase focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold)] max-[767px]:shrink-0 max-[767px]:snap-center max-[767px]:whitespace-nowrap max-[767px]:px-3"
                   style={{
