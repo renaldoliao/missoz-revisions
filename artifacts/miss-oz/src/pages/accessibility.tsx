@@ -4,7 +4,7 @@ const sans = { fontFamily: 'var(--font-sans)' } as const;
 function Block({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="mt-[44px]">
-      <h2 className="text-[var(--berry-deep)]" style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(24px,2.6vw,32px)', lineHeight: 1.1 }}>
+      <h2 className="text-[var(--berry-deep)]" style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(24px,2.6vw,32px)', lineHeight: 1.1, overflowWrap: 'normal', wordBreak: 'normal' }}>
         {title}
       </h2>
       <div className="mt-[14px] text-[var(--cocoa)] text-[16px] md:text-[17px] leading-[1.6]" style={sans}>
@@ -16,9 +16,10 @@ function Block({ title, children }: { title: string; children: React.ReactNode }
 
 export default function Accessibility() {
   return (
-    <article className="accessibility-page parlour-paper relative bg-[var(--cream)] px-[var(--edge)] md:px-[6vw] py-[56px] md:py-[110px]">
-      <div className="max-w-[720px] mx-auto">
-        <h1 className="text-[var(--berry-deep)]" style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(40px,6vw,72px)', lineHeight: 0.95 }}>
+    <article className="accessibility-page parlour-paper relative bg-[var(--cream)] px-0 md:px-[6vw] py-[56px] md:py-[110px]">
+      {/* The heading is sized to the column (12cqw), so "Accessibility" always fits on one line and never splits mid-word. */}
+      <div className="max-w-[720px] mx-auto" style={{ containerType: 'inline-size' }}>
+        <h1 className="text-[var(--berry-deep)]" style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(26px,12cqw,72px)', lineHeight: 0.95, overflowWrap: 'normal', wordBreak: 'normal', whiteSpace: 'nowrap' }}>
           Accessibility
         </h1>
         <p className="mt-[22px] text-[var(--cocoa)] text-[17px] md:text-[19px] leading-[1.55]" style={sans}>
