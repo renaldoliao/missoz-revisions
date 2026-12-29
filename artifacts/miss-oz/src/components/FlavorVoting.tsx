@@ -458,7 +458,7 @@ export default function FlavorVoting() {
 
       {/* Vote total */}
       <div className={`vote-total mt-[14px] text-[10.5px] max-[639px]:text-[12px] tracking-[3px] uppercase font-semibold ${voteError.includes('unavailable') ? 'api-availability-message' : ''}`}
-        style={{ color: 'rgba(115,32,62,0.6)', fontFamily: 'var(--font-sans)' }}>
+        style={{ color: 'rgba(115,32,62,0.85)', fontFamily: 'var(--font-sans)' }}>
         {voteError || (votes ? (total === 0 ? 'No votes yet. Be the first.' : (closed ? 'Thank you to everyone who voted ♥' : 'One vote per person ♥')) : 'Loading the vote…')}
       </div>
     </motion.div>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
+import { useMotionPaused } from '../lib/motionPause';
 
 const rise = {
   initial: false,
@@ -46,10 +47,11 @@ function Reel({
   rotate: string;
 }) {
   const prefersReduced = useReducedMotion();
+  const motionPaused = useMotionPaused();
   const ref = useRef<HTMLVideoElement>(null);
   const [inView, setInView] = useState(false);
 
-  // Only play while on screen (and never when reduced motion is on)
+  // Only play while on screen (never when reduced motion is on or motion is paused)
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -61,12 +63,12 @@ function Reel({
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (inView && !prefersReduced) {
+    if (inView && !prefersReduced && !motionPaused) {
       el.play().catch(() => {});
     } else {
       el.pause();
     }
-  }, [inView, prefersReduced]);
+  }, [inView, prefersReduced, motionPaused]);
 
   return (
     <figure

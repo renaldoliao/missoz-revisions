@@ -117,7 +117,7 @@ export default function NewFlavor() {
         <div className="new-flavor-badge absolute z-20 -top-5 left-0 -rotate-12 motion-safe:animate-[newBadgeSwing_3.5s_ease-in-out_infinite]"
           style={{ filter: 'drop-shadow(0 6px 14px rgba(0,0,0,0.5))' }}>
           <div className="new-flavor-badge-burst relative flex items-center justify-center w-[82px] h-[82px]"
-            style={{ background: 'radial-gradient(circle at 38% 32%, #d47f98 0%, var(--berry-deep) 100%)', clipPath: BURST }}>
+            style={{ background: 'radial-gradient(circle at 38% 32%, #9a4565 0%, var(--berry-deep) 100%)', clipPath: BURST }}>
             <div className="new-flavor-badge-inner flex flex-col items-center justify-center w-[56px] h-[56px] rounded-full text-center leading-none"
               style={{ border: '1.5px dashed var(--cream-hi)' }}>
               <span className="text-[var(--pink)] text-[9px] max-[639px]:text-[12px]">★</span>
@@ -125,7 +125,7 @@ export default function NewFlavor() {
                 style={{ fontFamily: 'var(--font-display)', fontSize: '14px', letterSpacing: '1px' }}>
                 {badgeLabel.top}
               </span>
-              <span className="new-flavor-badge-label uppercase text-[var(--cream-hi)] opacity-80 mt-[2px] tracking-[1.5px] mobile-minimum-12"
+              <span className="new-flavor-badge-label uppercase text-[var(--cream-hi)] mt-[2px] tracking-[1.5px] mobile-minimum-12"
                 style={{ fontFamily: 'var(--font-sans)', fontSize: '5.5px', fontWeight: 700 }}>
                 {badgeLabel.bottom}
               </span>

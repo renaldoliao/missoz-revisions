@@ -183,7 +183,7 @@ export default function InquireForm({
   const labelSizeClass = type === 'event' && inline ? 'text-[12px] event-form-label' : 'text-[11px] max-[639px]:text-[12px]';
   const labelClass = darkBg
     ? `block ${labelSizeClass} ${labelCaseClass} font-bold text-[#f3ead6] opacity-70 mb-1`
-    : `block ${labelSizeClass} ${labelCaseClass} font-bold text-[var(--cocoa)] opacity-60 mb-1`;
+    : `block ${labelSizeClass} ${labelCaseClass} font-bold text-[var(--cocoa)] opacity-70 mb-1`;
 
   const labelText = (text: string) =>
     sentenceCaseLabels ? `${text.charAt(0).toUpperCase()}${text.slice(1).toLowerCase()}` : text;
@@ -349,7 +349,7 @@ export default function InquireForm({
               </div>
               <div className={type === 'event' && inline ? '' : fieldSpacing}>
                 <label htmlFor={fieldId('phone')} className={labelClass}>
-                  {type === 'wholesale' ? labelText('Phone Number') : <>{labelText('Phone')} <span className="normal-case font-normal" style={{ opacity: 0.6 }}>(optional)</span></>}
+                  {type === 'wholesale' ? labelText('Phone Number') : <>{labelText('Phone')} <span className="normal-case font-normal">(optional)</span></>}
                 </label>
                 <input
                   {...field('phone')}

@@ -21,7 +21,7 @@ export function MenuPanelHeading({ category }: { category: string }) {
       </div>
       {category === 'Flavors' && (
         <div
-          className="text-[var(--marionberry)]"
+          className="text-[var(--marionberry)] max-[767px]:text-[#9C3D66]"
           style={{ fontFamily: 'var(--font-script)', fontSize: 'clamp(23px,2.1vw,31px)', lineHeight: 1, marginTop: '-2px' }}
         >
           Handmade in Small Batches

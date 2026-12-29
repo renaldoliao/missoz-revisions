@@ -50,6 +50,10 @@
     <!-- GA4 loads only on the public Miss Oz domains, never on previews or localhost.
          SPA page views are tracked separately in src/lib/analytics.ts. -->
     <script>
+      // Visitor chose "Pause motion" before: stop the moving decoration before anything is drawn.
+      try { if (localStorage.getItem('miss-oz-motion-paused') === '1') document.documentElement.classList.add('motion-paused'); } catch (e) {}
+    </script>
+    <script>
       if (['www.missozicecream.com', 'missozicecream.com'].includes(window.location.hostname)) {
         window.dataLayer = window.dataLayer || [];
         window.gtag = function () { window.dataLayer.push(arguments); };

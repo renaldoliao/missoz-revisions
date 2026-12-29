@@ -105,7 +105,7 @@ export default function MeetOz() {
             className="text-[clamp(16px,2.2vw,32px)] leading-[1.15] text-[var(--cocoa)]"
             style={macklin}
           >
-            The <span className="text-[var(--marionberry)]">real</span> flavor tester
+            The <span className="text-[var(--marionberry)] max-[767px]:text-[#9C3D66]">real</span> flavor tester
           </motion.p>
         </div>
 

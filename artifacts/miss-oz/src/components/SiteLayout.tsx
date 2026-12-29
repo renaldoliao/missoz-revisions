@@ -4,6 +4,7 @@ import Loader from './Loader';
 import PawTrail from './PawTrail';
 import Postcard from './Postcard';
 import { SeasonPageSnow } from './SeasonDecor';
+import MotionToggle from './MotionToggle';
 
 import { useMobilePressFeedback } from '../hooks/useMobilePressFeedback';
 
@@ -68,6 +69,7 @@ export default function SiteLayout({ children, showHero }: { children: ReactNode
       >
         Skip to content
       </a>
+      <MotionToggle />
       <Loader enabled={showHero && showIntro} />
       <div className="paper-overlay" aria-hidden="true" />
       <div className="grain-overlay" aria-hidden="true" />

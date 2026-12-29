@@ -13,6 +13,7 @@ import OrderChooser from './OrderChooser';
 const GIFT_CARD_URL = 'https://www.clover.com/online-ordering/miss-oz-icecreamdessert-portland/giftcard';
 import { SITE_NAV_LINKS, SiteNavigationLink, sectionTarget } from './SiteNavigation';
 import { useIsMobile } from '../hooks/use-mobile';
+import { useMotionPaused } from '../lib/motionPause';
 import { useSiteData, type HeroPhoto } from '../lib/sheetSync';
 import { isUploaded, sized, localSrcSet } from '../lib/photoUrl';
 
@@ -83,6 +84,7 @@ export default function Postcard({ showHero = true }: { showHero?: boolean }) {
   const siteData = useSiteData();
   const slides = slidesFrom(siteData?.heroPhotos);
   const [paused, setPaused] = useState(false);
+  const motionPaused = useMotionPaused();
   const [focusPaused, setFocusPaused] = useState(false);
   const [fingerDown, setFingerDown] = useState(false);
   const isMobile = useIsMobile();
@@ -119,13 +121,13 @@ export default function Postcard({ showHero = true }: { showHero?: boolean }) {
   }, []);
 
   useEffect(() => {
-    if (!showHero || paused || focusPaused || fingerDown || reduceMotion) return;
+    if (!showHero || paused || focusPaused || fingerDown || reduceMotion || motionPaused) return;
     const t = setInterval(
       () => setSlide((s) => (s + 1) % slides.length),
       isMobile ? 6000 : 11000,
     );
     return () => clearInterval(t);
-  }, [paused, focusPaused, fingerDown, reduceMotion, slide, showHero, isMobile, slides.length]);
+  }, [paused, focusPaused, fingerDown, reduceMotion, motionPaused, slide, showHero, isMobile, slides.length]);
 
   // a different set of homepage photos arrived from the Sheet: start from the first one
   useEffect(() => {
@@ -163,7 +165,9 @@ export default function Postcard({ showHero = true }: { showHero?: boolean }) {
       document.body.style.overflow = 'hidden';
       document.documentElement.style.overflow = 'hidden';
     }
+    document.documentElement.classList.toggle('mobile-menu-open', menuOpen);
     return () => {
+      document.documentElement.classList.remove('mobile-menu-open');
       document.body.style.overflow = previousOverflow;
       document.documentElement.style.overflow = previousRootOverflow;
     };
@@ -226,7 +230,7 @@ export default function Postcard({ showHero = true }: { showHero?: boolean }) {
       aria-current={i === slide}
       aria-label={`Show slide ${i + 1} of ${slides.length}`}
       onClick={() => setSlide(i)}
-      className="hero-slide-dot inline-flex items-center justify-center w-[9px] h-[9px] rounded-full"
+      className="hero-slide-dot inline-flex items-center justify-center w-[24px] h-[24px] rounded-full"
     >
       <span
         aria-hidden="true"
@@ -342,7 +346,7 @@ export default function Postcard({ showHero = true }: { showHero?: boolean }) {
               className="mobile-minimum-12 group relative text-center leading-snug hidden xl:block cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold)] rounded-sm"
               style={{
                 fontFamily: 'var(--font-sans)',
-                color: '#9A6E0B',
+                color: '#7E5A08',
                 letterSpacing: '2px',
                 fontSize: 'clamp(9px,0.75vw,11px)',
                 fontWeight: 800,
@@ -614,7 +618,7 @@ export default function Postcard({ showHero = true }: { showHero?: boolean }) {
                     fontFamily: 'var(--font-sans)',
                     fontSize: 'clamp(11px,0.95vw,14px)',
                     padding: 'clamp(10px,1vw,13px) clamp(22px,2vw,32px)',
-                    background: 'rgba(28,10,18,0.38)',
+                    background: 'rgba(28,10,18,0.55)',
                     border: '1.5px solid rgba(251,242,223,0.7)',
                     textShadow: '0 1px 6px rgba(20,8,12,0.6)',
                   }}
@@ -633,9 +637,9 @@ export default function Postcard({ showHero = true }: { showHero?: boolean }) {
               </div>
             </div>
 
-            {/* ── slide dots — bottom-center horizontal row, like the reference ── */}
+            {/* slide dots, bottom-center row. Each dot is a 24px tap area (the visible dot stays 9px). */}
             <div
-              className="hero-desktop-carousel absolute left-1/2 -translate-x-1/2 bottom-[clamp(10px,1.6vw,20px)] flex flex-row gap-[8px] pointer-events-auto"
+              className="hero-desktop-carousel absolute left-1/2 -translate-x-1/2 bottom-[clamp(3px,calc(1.6vw-7px),13px)] flex flex-row gap-0 pointer-events-auto"
               aria-label="Storefront slideshow controls"
               {...carouselInteraction}
             >

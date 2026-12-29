@@ -156,7 +156,7 @@ export default function Guestbook({ id = 'guestbook' }: { id?: string }) {
       <div className="relative text-center max-w-[720px] mx-auto mb-[clamp(24px,3vw,40px)]">
         <motion.span
           initial={false} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.1 }} transition={{ duration: 0.7 }}
-          className="block text-[12px] tracking-[5px] uppercase font-bold text-[var(--cocoa)] opacity-60 mb-3"
+          className="block text-[12px] tracking-[5px] uppercase font-bold text-[var(--cocoa)] opacity-70 mb-3"
         >
           Since 2007
         </motion.span>
@@ -223,7 +223,7 @@ export default function Guestbook({ id = 'guestbook' }: { id?: string }) {
                 Sign the book
               </div>
 
-              <label htmlFor="gb-name" className="mobile-guestbook-label block text-[11px] max-[639px]:text-[12px] tracking-[3px] uppercase font-bold text-[var(--cocoa)] opacity-60 mb-1" style={{ fontFamily: 'var(--font-sans)' }}>
+              <label htmlFor="gb-name" className="mobile-guestbook-label block text-[11px] max-[639px]:text-[12px] tracking-[3px] uppercase font-bold text-[var(--cocoa)] opacity-70 mb-1" style={{ fontFamily: 'var(--font-sans)' }}>
                 Your name
               </label>
               <input
@@ -239,7 +239,7 @@ export default function Guestbook({ id = 'guestbook' }: { id?: string }) {
               />
               {validation.error('gb-name')}
 
-              <label htmlFor="gb-note" className="mobile-guestbook-label block text-[11px] max-[639px]:text-[12px] tracking-[3px] uppercase font-bold text-[var(--cocoa)] opacity-60 mb-1" style={{ fontFamily: 'var(--font-sans)' }}>
+              <label htmlFor="gb-note" className="mobile-guestbook-label block text-[11px] max-[639px]:text-[12px] tracking-[3px] uppercase font-bold text-[var(--cocoa)] opacity-70 mb-1" style={{ fontFamily: 'var(--font-sans)' }}>
                 Leave a note
               </label>
               <textarea
@@ -258,7 +258,7 @@ export default function Guestbook({ id = 'guestbook' }: { id?: string }) {
               />
               {validation.error('gb-note')}
               <div className="guestbook-submit-row flex items-center justify-between gap-4 mt-2 md:mt-7 flex-wrap">
-                <span className="guestbook-character-count text-[13px] text-[var(--cocoa)] opacity-55 italic" style={{ fontFamily: 'var(--font-sans)' }}>{note.length}/180</span>
+                <span className="guestbook-character-count text-[13px] text-[var(--cocoa)] opacity-70 italic" style={{ fontFamily: 'var(--font-sans)' }}>{note.length}/180</span>
                 <button
                   type="submit"
                   disabled={!validation.mobile && (!name.trim() || !note.trim() || submitting)}
@@ -272,6 +272,12 @@ export default function Guestbook({ id = 'guestbook' }: { id?: string }) {
                 </button>
               </div>
               <p ref={liveRef} aria-live="polite" className="sr-only" />
+              {/* Computers: show the same failure people on phones see (it used to be read out only by screen readers). */}
+              {!validation.mobile && submitResult === 'error' && (
+                <p className="guestbook-desktop-error mt-3 text-[14px] leading-[1.45] text-[var(--berry-deep)]" style={{ fontFamily: 'var(--font-sans)' }}>
+                  Couldn't save that. Please try once more in a minute.
+                </p>
+              )}
               {validation.mobile && submitResult === 'error' && (
                 <div className="guestbook-mobile-api-error" role="alert">
                   <p>Couldn't save that. Try once more in a minute.</p>
@@ -290,7 +296,7 @@ export default function Guestbook({ id = 'guestbook' }: { id?: string }) {
                 <div className="text-[var(--berry-deep)] leading-none" style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(22px,2.8vw,28px)' }}>
                   Signatures
                 </div>
-                <span className={`text-[11px] max-[639px]:text-[12px] tracking-[2px] uppercase font-bold text-[var(--cocoa)] opacity-45 whitespace-nowrap ${!loading && entries.length === 0 ? 'max-[639px]:hidden' : ''}`} style={{ fontFamily: 'var(--font-sans)' }}>
+                <span className={`text-[11px] max-[639px]:text-[12px] tracking-[2px] uppercase font-bold text-[var(--cocoa)] opacity-70 whitespace-nowrap ${!loading && entries.length === 0 ? 'max-[639px]:hidden' : ''}`} style={{ fontFamily: 'var(--font-sans)' }}>
                   {loading ? '…' : `${entries.length} ${entries.length === 1 ? 'entry' : 'entries'}`}
                 </span>
               </div>
@@ -315,7 +321,7 @@ export default function Guestbook({ id = 'guestbook' }: { id?: string }) {
                     <div className="flex items-baseline gap-2">
                       <span className="font-script-alt text-[20px] text-[var(--berry-deep)] leading-tight shrink-0">{entry.name}</span>
                       <span aria-hidden="true" className="flex-1 self-end mb-[5px] border-b border-dotted border-[rgba(28,13,12,0.28)]" />
-                      <span className="text-[11px] max-[639px]:text-[12px] tracking-[1px] uppercase text-[var(--cocoa)] opacity-50 shrink-0 whitespace-nowrap" style={{ fontFamily: 'var(--font-sans)' }}>{entry.when}</span>
+                      <span className="text-[11px] max-[639px]:text-[12px] tracking-[1px] uppercase text-[var(--cocoa)] opacity-70 shrink-0 whitespace-nowrap" style={{ fontFamily: 'var(--font-sans)' }}>{entry.when}</span>
                     </div>
                     <p className="text-[14.5px] leading-[1.55] italic text-[#1d0e0d] opacity-85 mt-1" style={{ fontFamily: 'var(--font-sans)' }}>"{entry.note}"</p>
                   </motion.li>

@@ -31,6 +31,10 @@ export const PAGE_META: Record<string, PageMeta> = {
     title: 'Contact | Miss Oz Ice Cream & Dessert Cafe',
     description: 'Contact Miss Oz Ice Cream and Dessert Cafe in the Pearl District, Portland, or leave a note in our guestbook.',
   },
+  '/accessibility': {
+    title: 'Accessibility | Miss Oz Ice Cream & Dessert Cafe',
+    description: 'How the Miss Oz website works with keyboards, screen readers and reduced motion, and how to reach us if something is hard to use.',
+  },
 };
 
 export const SEO_ROUTES = Object.keys(PAGE_META);
