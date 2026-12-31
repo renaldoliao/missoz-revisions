@@ -117,7 +117,7 @@ export default function NewFlavor() {
         <div className="new-flavor-badge absolute z-20 -top-5 left-0 -rotate-12 motion-safe:animate-[newBadgeSwing_3.5s_ease-in-out_infinite]"
           style={{ filter: 'drop-shadow(0 6px 14px rgba(0,0,0,0.5))' }}>
           <div className="new-flavor-badge-burst relative flex items-center justify-center w-[82px] h-[82px]"
-            style={{ background: 'radial-gradient(circle at 38% 32%, #9a4565 0%, var(--berry-deep) 100%)', clipPath: BURST }}>
+            style={{ background: 'radial-gradient(circle at 26% 16%, #d47f98 0%, #a34d6e 18%, #8c3a5c 38%, var(--berry-deep) 100%)', clipPath: BURST }}>
             <div className="new-flavor-badge-inner flex flex-col items-center justify-center w-[56px] h-[56px] rounded-full text-center leading-none"
               style={{ border: '1.5px dashed var(--cream-hi)' }}>
               <span className="text-[var(--pink)] text-[9px] max-[639px]:text-[12px]">★</span>

@@ -135,7 +135,7 @@ export default function FlavorPanel() {
                   <div
                     className="flavor-seal-burst"
                     style={{
-                      background: 'radial-gradient(circle at 38% 32%, #d47f98 0%, var(--berry-deep) 100%)',
+                      background: 'radial-gradient(circle at 26% 16%, #d47f98 0%, #a34d6e 18%, #8c3a5c 38%, var(--berry-deep) 100%)',
                       clipPath: 'url(#seal-scallop)',
                     }}
                   >
